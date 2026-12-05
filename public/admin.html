@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#E11D48" />
+  <title>هم‌صحبت | پنل مدیریت و نظارت</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F1F5F9;
+      --bg-secondary: #E6ECF4;
+      --surface: #FFFFFF;
+      --border: #DCE4EE;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --primary: #E11D48;
+      --primary-soft: rgba(225, 29, 72, 0.11);
+      --secondary: #8B5CF6;
+      --gradient: linear-gradient(135deg, #E11D48 0%, #EC4899 55%, #8B5CF6 100%);
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.14);
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --info: #3B82F6;
+      --info-soft: rgba(59, 130, 246, 0.12);
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.09);
+      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.18);
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --font-fa: 'Vazirmatn', Tahoma, Arial, sans-serif;
+      --font-en: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #070B12;
+      --bg-secondary: #131C2E;
+      --surface: #0F1726;
+      --border: #23314B;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --primary: #F43F5E;
+      --primary-soft: rgba(244, 63, 94, 0.17);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --shadow-lg: 0 26px 68px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[lang="fa"] body { font-family: var(--font-fa); }
+    html[lang="en"] body { font-family: var(--font-en); }
+
+    button, input, select, textarea { font-family: inherit; font-size: 16px; color: inherit; outline: none; }
+    button { cursor: pointer; border: none; background: none; }
+
+    .hidden { display: none !important; }
+
+    .icon {
+      width: 18px; height: 18px;
+      fill: none; stroke: currentColor;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 40px; padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px; font-weight: 700;
+      transition: transform 0.14s, opacity 0.15s, background 0.18s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--gradient); color: #fff; box-shadow: 0 8px 20px rgba(225, 29, 72, 0.28); }
+    .btn-secondary { background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.25); }
+    .btn-success { background: var(--success-soft); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.25); }
+    .btn-warning { background: var(--warning-soft); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.25); }
+
+    .btn-icon {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .input-field, .select-field, .textarea-field {
+      width: 100%;
+      background: var(--bg-secondary);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 13px;
+      font-size: 14.5px;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    }
+    .input-field:focus, .select-field:focus, .textarea-field:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 4px var(--primary-soft);
+    }
+
+    /* Login View */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px 16px;
+    }
+
+    .login-card {
+      width: 100%; max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .shield-badge {
+      width: 60px; height: 60px;
+      border-radius: 18px;
+      background: var(--gradient);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 12px 26px rgba(225, 29, 72, 0.3);
+    }
+
+    /* Admin App Layout */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 16.5px;
+    }
+
+    .brand-dot {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: var(--gradient);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 720px) {
+      .stats-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+    .stat-val { font-size: 24px; font-weight: 800; }
+
+    /* Tabs */
+    .nav-tabs {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .nav-tab {
+      padding: 10px 16px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px; font-weight: 700;
+      color: var(--text-muted);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px; font-weight: 800;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .badge-pending { background: var(--warning-soft); color: var(--warning); }
+    .badge-action { background: var(--danger-soft); color: var(--danger); }
+    .badge-dismissed { background: var(--bg-secondary); color: var(--text-muted); }
+    .badge-online { background: var(--success-soft); color: var(--success); }
+    .badge-banned { background: var(--danger); color: #fff; }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 720px) {
+      .toolbar { grid-template-columns: 1fr 200px 200px auto; align-items: center; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .report-header {
+      display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .user-pair {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .user-pair { grid-template-columns: 1fr 1fr; }
+    }
+
+    .mini-profile {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex; align-items: center; gap: 11px;
+    }
+
+    .avatar-sm {
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .avatar-sm img { width: 100%; height: 100%; object-fit: cover; }
+
+    .evidence-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .evidence-line {
+      padding: 5px 8px;
+      border-radius: 8px;
+      margin-top: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      line-height: 1.5;
+    }
+
+    .evidence-line.is-reported {
+      border-inline-start: 3px solid var(--danger);
+    }
+
+    .card-actions {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Modal */
+    .overlay {
+      position: fixed; inset: 0;
+      background: rgba(7, 11, 18, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      width: 100%; max-width: 540px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-lg);
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .post-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .post-item img {
+      width: 100%; max-height: 220px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+
+    .error-banner {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13px; font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: var(--text); color: var(--bg);
+      padding: 10px 18px; border-radius: 99px;
+      font-size: 13.5px; font-weight: 700;
+      z-index: 100; box-shadow: var(--shadow-md);
+    }
+
+    .pagination {
+      display: flex; justify-content: center; align-items: center; gap: 12px;
+      margin-top: 18px;
+    }
+    .verified-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 17px; height: 17px; color: #3B82F6; vertical-align: middle; flex-shrink: 0;
+    }
+    .verified-badge svg { width: 100%; height: 100%; display: block; }
+    .verify-docs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .verify-doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      text-align: center;
+    }
+    .verify-doc-card img {
+      width: 100%;
+      height: 95px;
+      object-fit: cover;
+      border-radius: 6px;
+      cursor: zoom-in;
+      display: block;
+      margin-top: 5px;
+    }
+    .admin-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .admin-lightbox img {
+      max-width: 100%;
+      max-height: 90vh;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ADMIN LOGIN ==================== -->
+  <div id="adminLoginView" class="login-wrap">
+    <div class="login-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <button id="loginLangBtn" class="btn btn-secondary" style="min-height:34px; padding:5px 12px; font-size:12.5px;">English</button>
+        <button id="loginThemeBtn" class="btn-icon" aria-label="Theme">
+          <svg class="icon theme-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+
+      <div class="shield-badge">
+        <svg class="icon" style="width:30px;height:30px;" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+
+      <h1 style="font-size:21px; font-weight:800; text-align:center; margin-bottom:6px;" data-i18n="loginTitle">پنل مدیریت هم‌صحبت</h1>
+      <p style="font-size:13px; color:var(--text-muted); text-align:center; margin-bottom:18px;" data-i18n="loginSub">برای دسترسی به گزارش‌ها و مدیریت کاربران وارد شوید</p>
+
+      <div id="loginError" class="error-banner hidden"></div>
+
+      <form id="adminLoginForm">
+        <div style="margin-bottom:12px;">
+          <label style="display:block; font-size:12.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;" data-i18n="adminUserLbl">نام کاربری ادمین</label>
+          <input id="adminUser" type="text" class="input-field" style="direction:ltr; text-align:left;" autocomplete="username" required />
+        </div>
+        <div style="margin-bottom:16px;">
+          <label style="display:block; font-size:12.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;" data-i18n="adminPassLbl">رمز عبور ادمین</label>
+          <input id="adminPass" type="password" class="input-field" style="direction:ltr; text-align:left;" autocomplete="current-password" required />
+        </div>
+        <button id="adminLoginBtn" type="submit" class="btn btn-primary" style="width:100%; min-height:46px;" data-i18n="btnSignIn">ورود به پنل مدیریت</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DASHBOARD ==================== -->
+  <div id="adminApp" class="hidden">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <span data-i18n="panelTitle">مرکز نظارت و امنیت</span>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button id="refreshAllBtn" class="btn btn-secondary" style="min-height:36px; padding:6px 12px;">
+          <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <span data-i18n="btnRefresh">بروزرسانی</span>
+        </button>
+        <button id="appThemeBtn" class="btn-icon" aria-label="Theme">
+          <svg class="icon theme-svg" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="appLangBtn" class="btn btn-secondary" style="min-height:36px; padding:5px 11px; font-size:12.5px;">EN</button>
+        <button id="logoutBtn" class="btn btn-danger" style="min-height:36px; padding:6px 12px;" data-i18n="btnLogout">خروج</button>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Live Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-lbl" data-i18n="statOnline">کاربران آنلاین</div>
+          <div class="stat-val" id="stOnline" style="color:var(--success);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl" data-i18n="statQueue">در صف انتظار</div>
+          <div class="stat-val" id="stQueue" style="color:var(--info);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl" data-i18n="statPending">گزارش‌های در انتظار</div>
+          <div class="stat-val" id="stPending" style="color:var(--warning);">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl" data-i18n="statUsers">کل کاربران</div>
+          <div class="stat-val" id="stUsers">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-lbl" data-i18n="statBanned">مسدودشده دائمی</div>
+          <div class="stat-val" id="stBanned" style="color:var(--danger);">0</div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="nav-tabs">
+        <button id="tabReports" class="nav-tab active">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          <span data-i18n="tabReports">گزارش‌های کاربران</span>
+        </button>
+        <button id="tabUsers" class="nav-tab">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span data-i18n="tabUsers">مدیریت کاربران</span>
+          <span id="pendingVerifyBadge" class="badge badge-pending hidden">0</span>
+        </button>
+      </div>
+
+      <!-- REPORTS SECTION -->
+      <section id="secReports">
+        <div class="toolbar">
+          <div style="font-size:13.5px; font-weight:700;" data-i18n="filterReportsTitle">فیلتر گزارش‌ها</div>
+          <select id="repStatusFilter" class="select-field">
+            <option value="pending" data-i18n="statusPending">در انتظار بررسی</option>
+            <option value="action_taken" data-i18n="statusAction">اقدام‌شده</option>
+            <option value="dismissed" data-i18n="statusDismissed">ردشده</option>
+            <option value="all" data-i18n="statusAll">همه</option>
+          </select>
+          <select id="repReasonFilter" class="select-field">
+            <option value="all" data-i18n="reasonAll">همه دلایل</option>
+            <option value="harassment" data-i18n="reasonHarassment">مزاحمت یا توهین</option>
+            <option value="inappropriate" data-i18n="reasonInappropriate">محتوای نامناسب</option>
+            <option value="spam" data-i18n="reasonSpam">اسپم یا تبلیغ</option>
+            <option value="fake" data-i18n="reasonFake">پروفایل جعلی</option>
+          </select>
+          <button id="applyRepFilterBtn" class="btn btn-primary" data-i18n="btnApply">اعمال</button>
+        </div>
+
+        <div id="reportsList"></div>
+
+        <div class="pagination">
+          <button id="repPrevBtn" class="btn btn-secondary" data-i18n="btnPrev">قبلی</button>
+          <span id="repPageLabel" style="font-size:13px; font-weight:700;">1 / 1</span>
+          <button id="repNextBtn" class="btn btn-secondary" data-i18n="btnNext">بعدی</button>
+        </div>
+      </section>
+
+      <!-- USERS SECTION -->
+      <section id="secUsers" class="hidden">
+        <div class="toolbar">
+          <input id="userSearchInput" type="text" class="input-field" />
+          <select id="userFilterSelect" class="select-field">
+            <option value="all" data-i18n="userFilterAll">همه کاربران</option>
+            <option value="reported" data-i18n="userFilterReported">دارای گزارش</option>
+            <option value="banned" data-i18n="userFilterBanned">مسدودشده‌ها</option>
+            <option value="verify_pending" data-i18n="userFilterVerifyPending">درخواست‌های تایید</option>
+             <option value="verified" data-i18n="userFilterVerified">کاربران تاییدشده</option>
+          </select>
+          <div></div>
+          <button id="userSearchBtn" class="btn btn-primary" data-i18n="btnSearch">جستجو</button>
+        </div>
+
+        <div id="usersList"></div>
+
+        <div class="pagination">
+          <button id="usrPrevBtn" class="btn btn-secondary" data-i18n="btnPrev">قبلی</button>
+          <span id="usrPageLabel" style="font-size:13px; font-weight:700;">1 / 1</span>
+          <button id="usrNextBtn" class="btn btn-secondary" data-i18n="btnNext">بعدی</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== INSPECT / MODERATE USER MODAL ==================== -->
+  <div id="userModal" class="overlay hidden">
+    <div class="modal-card">
+      <button id="closeUserModal" class="btn-icon" style="position:absolute; top:14px; inset-inline-end:14px;">
+        <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div id="userModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BAN CONFIRMATION MODAL ==================== -->
+  <div id="banModal" class="overlay hidden">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="font-size:18px; font-weight:800; margin-bottom:8px;" data-i18n="banModalTitle">مسدودسازی دائمی کاربر</h3>
+      <p id="banModalTarget" style="font-size:13.5px; color:var(--text-muted); margin-bottom:14px;"></p>
+      <label style="display:block; font-size:12.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;" data-i18n="banReasonLbl">دلیل مسدودیت</label>
+      <textarea id="banReasonInput" class="textarea-field" rows="3" maxlength="300"></textarea>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button id="cancelBanBtn" class="btn btn-secondary" style="flex:1;" data-i18n="btnCancel">انصراف</button>
+        <button id="confirmBanBtn" class="btn btn-danger" style="flex:1;" data-i18n="btnConfirmBan">تایید مسدودیت</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminLightbox" class="admin-lightbox hidden">
+    <button id="closeAdminLightbox" class="btn-icon" style="position:absolute; top:18px; right:18px; background:rgba(255,255,255,0.2); color:#fff; border:none;">
+      <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <img id="adminLightboxImg" src="" alt="" />
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_PREFS_KEY = 'hamsohbat_prefs_v3';
+      var ADMIN_TOKEN_KEY = 'hamsohbat_admin_token';
+
+      var I18N = {
+        fa: {
+          btnReviewTazkira: 'بررسی مدارک',
+          tazkiraDocsLbl: 'مدارک تایید ارسالی (برای بزرگ‌نمایی کلیک کنید)',
+          docFrontLbl: 'روی تذکره',
+          docBackLbl: 'پشت تذکره',
+          docSelfieLbl: 'سلفی شخص',
+          tazkiraAutoDeleteNote: 'پس از تایید یا رد، هر ۳ تصویر خودکار از دیتابیس حذف می‌شوند.',
+          userFilterVerifyPending: 'درخواست‌های تایید',
+          userFilterVerified: 'کاربران تاییدشده',
+          verifiedWord: 'تاییدشده',
+          verifyPendingWord: 'درخواست تایید',
+          verifyNoteLbl: 'توضیح درخواست تایید',
+          btnApproveVerify: 'تایید پروفایل',
+          btnRejectVerify: 'رد درخواست',
+          btnRevokeVerify: 'لغو نشان تایید',
+          btnGrantVerify: 'اعطای نشان تایید',
+          toastVerified: 'کاربر نشان تایید دریافت کرد.',
+          toastVerifyRejected: 'درخواست تایید رد شد.',
+          toastVerifyRevoked: 'نشان تایید لغو شد.',
+          loginTitle: 'پنل مدیریت هم‌صحبت',
+          loginSub: 'برای دسترسی به گزارش‌ها و مدیریت کاربران وارد شوید',
+          adminUserLbl: 'نام کاربری ادمین',
+          adminPassLbl: 'رمز عبور ادمین',
+          btnSignIn: 'ورود به پنل مدیریت',
+          panelTitle: 'مرکز نظارت و امنیت',
+          btnRefresh: 'بروزرسانی',
+          btnLogout: 'خروج',
+          statOnline: 'کاربران آنلاین',
+          statQueue: 'در صف انتظار',
+          statPending: 'گزارش‌های در انتظار',
+          statUsers: 'کل کاربران',
+          statBanned: 'مسدودشده دائمی',
+          tabReports: 'گزارش‌های کاربران',
+          tabUsers: 'مدیریت کاربران',
+          filterReportsTitle: 'فیلتر گزارش‌ها',
+          statusPending: 'در انتظار بررسی',
+          statusAction: 'اقدام‌شده',
+          statusDismissed: 'ردشده',
+          statusAll: 'همه',
+          reasonAll: 'همه دلایل',
+          reasonHarassment: 'مزاحمت یا توهین',
+          reasonInappropriate: 'محتوای نامناسب',
+          reasonSpam: 'اسپم یا تبلیغ',
+          reasonFake: 'پروفایل جعلی',
+          btnApply: 'اعمال',
+          btnPrev: 'قبلی',
+          btnNext: 'بعدی',
+          userFilterAll: 'همه کاربران',
+          userFilterReported: 'دارای گزارش',
+          userFilterBanned: 'مسدودشده‌ها',
+          btnSearch: 'جستجو',
+          phSearchUser: 'جستجو با نام، نام کاربری، شماره یا UID...',
+          noReports: 'هیچ گزارشی در این بخش وجود ندارد.',
+          noUsers: 'کاربری یافت نشد.',
+          reportedLabel: 'گزارش‌شده',
+          reporterLabel: 'گزارش‌دهنده',
+          evidenceTitle: 'آخرین پیام‌های گفتگو قبل از گزارش:',
+          noEvidence: 'پیام متنی ثبت نشده است.',
+          btnInspect: 'بررسی پروفایل',
+          btnDismiss: 'رد گزارش',
+          btnBan: 'مسدودیت دائم',
+          btnUnban: 'رفع مسدودیت',
+          btnClearAvatar: 'حذف عکس پروفایل',
+          btnClearBio: 'حذف بیوگرافی',
+          btnDeletePost: 'حذف پست',
+          banModalTitle: 'مسدودسازی دائمی کاربر',
+          banReasonLbl: 'دلیل مسدودیت',
+          btnCancel: 'انصراف',
+          btnConfirmBan: 'تایید مسدودیت',
+          defaultBanReason: 'نقض قوانین گفتگو و گزارش تخلف',
+          reportsWord: 'گزارش',
+          onlineWord: 'آنلاین',
+          bannedWord: 'مسدودشده',
+          activeWord: 'فعال',
+          postsWord: 'پست‌های پروفایل',
+          notePlaceholder: 'یادداشت مدیر (اختیاری)...',
+          btnSaveNote: 'ذخیره یادداشت',
+          toastDismissed: 'گزارش رد و بسته شد.',
+          toastBanned: 'کاربر برای همیشه مسدود و از گفتگو اخراج شد.',
+          toastUnbanned: 'مسدودیت کاربر برداشته شد.',
+          toastSanitized: 'محتوای پروفایل پاک‌سازی شد.',
+          toastNoteSaved: 'یادداشت ثبت شد.',
+          ADMIN_NOT_CONFIGURED: 'متغیرهای ADMIN_USERNAME و ADMIN_PASSWORD روی سرور تنظیم نشده‌اند.',
+          INVALID_ADMIN_CREDENTIALS: 'نام کاربری یا رمز عبور ادمین اشتباه است.',
+          RATE_LIMITED: 'تلاش‌های ناموفق زیاد بود. ۱۵ دقیقه دیگر امتحان کنید.'
+        },
+        en: {
+          btnReviewTazkira: 'Review Docs',
+          tazkiraDocsLbl: 'Submitted Verification Photos (click to zoom)',
+          docFrontLbl: 'Tazkira Front',
+          docBackLbl: 'Tazkira Back',
+          docSelfieLbl: 'Selfie',
+          tazkiraAutoDeleteNote: 'All 3 photos are automatically deleted from the database upon approval or rejection.',
+          userFilterVerifyPending: 'Verification Requests',
+          userFilterVerified: 'Verified Users',
+          verifiedWord: 'Verified',
+          verifyPendingWord: 'Verify Pending',
+          verifyNoteLbl: 'Verification Request Note',
+          btnApproveVerify: 'Approve Badge',
+          btnRejectVerify: 'Reject Request',
+          btnRevokeVerify: 'Revoke Badge',
+          btnGrantVerify: 'Grant Badge',
+          toastVerified: 'Verification badge granted!',
+          toastVerifyRejected: 'Verification request rejected.',
+          toastVerifyRevoked: 'Verification badge revoked.',
+          loginTitle: 'Hamsohbat Admin Panel',
+          loginSub: 'Sign in to review reports & moderate users',
+          adminUserLbl: 'Admin Username',
+          adminPassLbl: 'Admin Password',
+          btnSignIn: 'Sign In to Moderation',
+          panelTitle: 'Moderation & Safety Center',
+          btnRefresh: 'Refresh',
+          btnLogout: 'Logout',
+          statOnline: 'Online Now',
+          statQueue: 'In Queue',
+          statPending: 'Pending Reports',
+          statUsers: 'Total Users',
+          statBanned: 'Banned Users',
+          tabReports: 'Reports Queue',
+          tabUsers: 'Users Directory',
+          filterReportsTitle: 'Filter Reports',
+          statusPending: 'Pending',
+          statusAction: 'Action Taken',
+          statusDismissed: 'Dismissed',
+          statusAll: 'All Statuses',
+          reasonAll: 'All Reasons',
+          reasonHarassment: 'Harassment / Abuse',
+          reasonInappropriate: 'Inappropriate Content',
+          reasonSpam: 'Spam / Ads',
+          reasonFake: 'Fake Profile',
+          btnApply: 'Apply',
+          btnPrev: 'Prev',
+          btnNext: 'Next',
+          userFilterAll: 'All Users',
+          userFilterReported: 'Has Reports',
+          userFilterBanned: 'Banned Only',
+          btnSearch: 'Search',
+          phSearchUser: 'Search by name, username, phone, or UID...',
+          noReports: 'No reports match this filter.',
+          noUsers: 'No users found.',
+          reportedLabel: 'Reported User',
+          reporterLabel: 'Reporter',
+          evidenceTitle: 'Last chat messages before report:',
+          noEvidence: 'No text messages recorded.',
+          btnInspect: 'Inspect Profile',
+          btnDismiss: 'Dismiss',
+          btnBan: 'Ban Permanently',
+          btnUnban: 'Unban User',
+          btnClearAvatar: 'Remove Avatar',
+          btnClearBio: 'Clear Bio',
+          btnDeletePost: 'Delete Post',
+          banModalTitle: 'Permanently Ban User',
+          banReasonLbl: 'Ban Reason',
+          btnCancel: 'Cancel',
+          btnConfirmBan: 'Confirm Ban',
+          defaultBanReason: 'Violation of community safety rules',
+          reportsWord: 'reports',
+          onlineWord: 'Online',
+          bannedWord: 'Banned',
+          activeWord: 'Active',
+          postsWord: 'Profile Posts',
+          notePlaceholder: 'Moderator note (optional)...',
+          btnSaveNote: 'Save Note',
+          toastDismissed: 'Report dismissed.',
+          toastBanned: 'User permanently banned & kicked.',
+          toastUnbanned: 'User unbanned.',
+          toastSanitized: 'Profile content cleaned.',
+          toastNoteSaved: 'Moderator note saved.',
+          ADMIN_NOT_CONFIGURED: 'ADMIN_USERNAME & ADMIN_PASSWORD env variables are not set on the server.',
+          INVALID_ADMIN_CREDENTIALS: 'Incorrect admin username or password.',
+          RATE_LIMITED: 'Too many failed attempts. Try again in 15 minutes.'
+        }
+      };
+
+      var prefs = loadPrefs();
+      var adminToken = sessionStorage.getItem(ADMIN_TOKEN_KEY) || '';
+      var repPage = 1, repTotalPages = 1;
+      var usrPage = 1, usrTotalPages = 1;
+      var pendingBanTarget = null;
+      var toastTimer = null;
+
+      function loadPrefs() {
+        try {
+          var raw = localStorage.getItem(STORAGE_PREFS_KEY);
+          if (raw) {
+            var p = JSON.parse(raw);
+            return { lang: p.lang === 'en' ? 'en' : 'fa', theme: p.theme === 'dark' ? 'dark' : 'light' };
+          }
+        } catch (e) {}
+        return { lang: 'fa', theme: 'light' };
+      }
+
+      function savePrefs() {
+        try {
+          var raw = localStorage.getItem(STORAGE_PREFS_KEY);
+          var existing = raw ? JSON.parse(raw) : {};
+          existing.lang = prefs.lang;
+          existing.theme = prefs.theme;
+          localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify(existing));
+        } catch (e) {}
+      }
+
+      function $(id) { return document.getElementById(id); }
+      function t(k) { return (I18N[prefs.lang] && I18N[prefs.lang][k]) || k; }
+
+      function showToast(msg) {
+        var el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3000);
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', prefs.theme);
+        var icons = document.querySelectorAll('.theme-svg');
+        for (var i = 0; i < icons.length; i++) {
+          icons[i].innerHTML = prefs.theme === 'dark'
+            ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+            : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        }
+      }
+
+      function applyLanguage() {
+        var lang = prefs.lang;
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+        document.title = lang === 'fa' ? 'هم‌صحبت | پنل مدیریت' : 'Hamsohbat | Admin Panel';
+        $('loginLangBtn').textContent = lang === 'fa' ? 'English' : 'دری';
+        $('appLangBtn').textContent = lang === 'fa' ? 'EN' : 'FA';
+        $('userSearchInput').placeholder = t('phSearchUser');
+
+        var nodes = document.querySelectorAll('[data-i18n]');
+        for (var i = 0; i < nodes.length; i++) {
+          var key = nodes[i].getAttribute('data-i18n');
+          if (I18N[lang][key]) nodes[i].textContent = I18N[lang][key];
+        }
+        applyTheme();
+        if (adminToken && !$('adminApp').classList.contains('hidden')) {
+          loadReports();
+          loadUsers();
+        }
+      }
+
+      function toggleTheme() {
+        prefs.theme = prefs.theme === 'light' ? 'dark' : 'light';
+        savePrefs();
+        applyTheme();
+      }
+
+      function toggleLang() {
+        prefs.lang = prefs.lang === 'fa' ? 'en' : 'fa';
+        savePrefs();
+        applyLanguage();
+      }
+
+      $('loginThemeBtn').onclick = toggleTheme;
+      $('appThemeBtn').onclick = toggleTheme;
+      $('loginLangBtn').onclick = toggleLang;
+      $('appLangBtn').onclick = toggleLang;
+
+      function apiFetch(url, options) {
+        options = options || {};
+        options.headers = Object.assign({
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + adminToken
+        }, options.headers || {});
+
+        return fetch(url, options).then(function (r) {
+          if (r.status === 401) {
+            logoutAdmin();
+            throw new Error('UNAUTHORIZED');
+          }
+          return r.json().then(function (d) {
+            if (!r.ok) throw d;
+            return d;
+          });
+        });
+      }
+
+      function logoutAdmin() {
+        adminToken = '';
+        sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+        $('adminApp').classList.add('hidden');
+        $('adminLoginView').classList.remove('hidden');
+      }
+
+      function enterAdminApp() {
+        $('adminLoginView').classList.add('hidden');
+        $('adminApp').classList.remove('hidden');
+        refreshEverything();
+      }
+
+      function refreshEverything() {
+        loadStats();
+        loadReports();
+        if (!$('secUsers').classList.contains('hidden')) loadUsers();
+      }
+
+      $('adminLoginForm').onsubmit = function (e) {
+        e.preventDefault();
+        $('loginError').classList.add('hidden');
+        var username = $('adminUser').value.trim();
+        var password = $('adminPass').value;
+
+        $('adminLoginBtn').disabled = true;
+        fetch('/api/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: username, password: password })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            $('adminLoginBtn').disabled = false;
+            if (!res.ok) {
+              var code = (res.data && res.data.code) || 'INVALID_ADMIN_CREDENTIALS';
+              $('loginError').textContent = t(code);
+              $('loginError').classList.remove('hidden');
+              return;
+            }
+            adminToken = res.data.token;
+            sessionStorage.setItem(ADMIN_TOKEN_KEY, adminToken);
+            $('adminPass').value = '';
+            enterAdminApp();
+          })
+          .catch(function () {
+            $('adminLoginBtn').disabled = false;
+            $('loginError').textContent = 'Connection error';
+            $('loginError').classList.remove('hidden');
+          });
+      };
+
+      $('logoutBtn').onclick = logoutAdmin;
+      $('refreshAllBtn').onclick = refreshEverything;
+
+      // Tabs
+      $('tabReports').onclick = function () {
+        $('tabReports').classList.add('active');
+        $('tabUsers').classList.remove('active');
+        $('secReports').classList.remove('hidden');
+        $('secUsers').classList.add('hidden');
+        loadReports();
+      };
+
+      $('tabUsers').onclick = function () {
+        $('tabUsers').classList.add('active');
+        $('tabReports').classList.remove('active');
+        $('secUsers').classList.remove('hidden');
+        $('secReports').classList.add('hidden');
+        loadUsers();
+      };
+
+      function renderAvatarEl(container, avatarData) {
+        container.innerHTML = '';
+        if (avatarData) {
+          var img = document.createElement('img');
+          img.src = avatarData;
+          container.appendChild(img);
+        } else {
+          container.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+        }
+      }
+
+      function verifiedSvgHtml() {
+        return ' <span class="verified-badge"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484z"/><path fill="#fff" d="M10.2 15.6l-3.3-3.3 1.4-1.4 1.9 1.9 4.5-4.5 1.4 1.4-5.9 5.9z"/></svg></span>';
+      }
+
+      function verifyUserAction(uid, action, reopenModal) {
+        apiFetch('/api/admin/users/' + uid + '/verify', {
+          method: 'POST',
+          body: JSON.stringify({ action: action })
+        }).then(function (res) {
+          var msg = action === 'approve' ? t('toastVerified') : action === 'reject' ? t('toastVerifyRejected') : t('toastVerifyRevoked');
+          showToast(msg);
+          if (reopenModal && res.user) openUserModal(res.user);
+          refreshEverything();
+        });
+      }
+
+      function loadStats() {
+        apiFetch('/api/admin/stats')
+          .then(function (s) {
+            $('stOnline').textContent = s.online || 0;
+            $('stQueue').textContent = s.queue || 0;
+            $('stPending').textContent = s.pendingReports || 0;
+            $('stUsers').textContent = s.totalUsers || 0;
+            $('stBanned').textContent = s.bannedUsers || 0;
+            var pv = s.pendingVerifications || 0;
+            var pvBadge = $('pendingVerifyBadge');
+            if (pv > 0) {
+              pvBadge.textContent = pv;
+              pvBadge.classList.remove('hidden');
+            } else {
+              pvBadge.classList.add('hidden');
+            }
+          })
+          .catch(function () {});
+      }
+
+      function reasonLabel(r) {
+        var map = {
+          harassment: t('reasonHarassment'),
+          inappropriate: t('reasonInappropriate'),
+          spam: t('reasonSpam'),
+          fake: t('reasonFake')
+        };
+        return map[r] || r;
+      }
+
+      function loadReports() {
+        var status = $('repStatusFilter').value;
+        var reason = $('repReasonFilter').value;
+        apiFetch('/api/admin/reports?status=' + encodeURIComponent(status) + '&reason=' + encodeURIComponent(reason) + '&page=' + repPage)
+          .then(function (data) {
+            repTotalPages = data.totalPages || 1;
+            $('repPageLabel').textContent = data.page + ' / ' + repTotalPages;
+            $('repPrevBtn').disabled = data.page <= 1;
+            $('repNextBtn').disabled = data.page >= repTotalPages;
+            renderReports(data.reports || []);
+          })
+          .catch(function () {});
+      }
+
+      function buildMiniUserBox(titleStr, u) {
+        var box = document.createElement('div');
+        box.className = 'mini-profile';
+
+        var av = document.createElement('div');
+        av.className = 'avatar-sm';
+        renderAvatarEl(av, u.avatar);
+
+        var info = document.createElement('div');
+        info.style.flex = '1';
+        info.style.minWidth = '0';
+
+        var topLine = document.createElement('div');
+        topLine.style.fontSize = '11.5px';
+        topLine.style.fontWeight = '700';
+        topLine.style.color = 'var(--text-muted)';
+        topLine.textContent = titleStr;
+
+        var nameLine = document.createElement('div');
+        nameLine.style.fontSize = '14.5px';
+        nameLine.style.fontWeight = '800';
+        nameLine.style.marginTop = '2px';
+        nameLine.innerHTML = escapeHtml((u.name || 'Unknown') + (u.username ? ' (@' + u.username + ')' : '')) + (u.isVerified ? verifiedSvgHtml() : '');
+
+        var metaLine = document.createElement('div');
+        metaLine.style.display = 'flex';
+        metaLine.style.flexWrap = 'wrap';
+        metaLine.style.gap = '6px';
+        metaLine.style.marginTop = '5px';
+
+        if (u.online) {
+          var onB = document.createElement('span');
+          onB.className = 'badge badge-online';
+          onB.textContent = t('onlineWord');
+          metaLine.appendChild(onB);
+        }
+        if (u.isBanned) {
+          var banB = document.createElement('span');
+          banB.className = 'badge badge-banned';
+          banB.textContent = t('bannedWord');
+          metaLine.appendChild(banB);
+        }
+        if (typeof u.reportCount === 'number' && u.reportCount > 0) {
+          var repB = document.createElement('span');
+          repB.className = 'badge badge-action';
+          repB.textContent = u.reportCount + ' ' + t('reportsWord');
+          metaLine.appendChild(repB);
+        }
+
+        info.appendChild(topLine);
+        info.appendChild(nameLine);
+        info.appendChild(metaLine);
+        box.appendChild(av);
+        box.appendChild(info);
+        return box;
+      }
+
+      function renderReports(reports) {
+        var list = $('reportsList');
+        list.innerHTML = '';
+
+        if (!reports.length) {
+          var empty = document.createElement('div');
+          empty.className = 'card';
+          empty.style.textAlign = 'center';
+          empty.style.color = 'var(--text-muted)';
+          empty.textContent = t('noReports');
+          list.appendChild(empty);
+          return;
+        }
+
+        reports.forEach(function (rep) {
+          var card = document.createElement('div');
+          card.className = 'card';
+
+          var head = document.createElement('div');
+          head.className = 'report-header';
+
+          var left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.flexWrap = 'wrap';
+          left.style.gap = '8px';
+          left.style.alignItems = 'center';
+
+          var reasonBadge = document.createElement('span');
+          reasonBadge.className = 'badge badge-info';
+          reasonBadge.textContent = reasonLabel(rep.reason);
+
+          var statusBadge = document.createElement('span');
+          statusBadge.className = 'badge ' + (rep.status === 'pending' ? 'badge-pending' : rep.status === 'action_taken' ? 'badge-action' : 'badge-dismissed');
+          statusBadge.textContent = rep.status === 'pending' ? t('statusPending') : rep.status === 'action_taken' ? t('statusAction') : t('statusDismissed');
+
+          left.appendChild(reasonBadge);
+          left.appendChild(statusBadge);
+
+          var dateEl = document.createElement('span');
+          dateEl.style.fontSize = '12px';
+          dateEl.style.color = 'var(--text-muted)';
+          dateEl.textContent = new Date(rep.createdAt).toLocaleString();
+
+          head.appendChild(left);
+          head.appendChild(dateEl);
+          card.appendChild(head);
+
+          var pair = document.createElement('div');
+          pair.className = 'user-pair';
+          pair.appendChild(buildMiniUserBox(t('reportedLabel'), rep.reported || {}));
+          pair.appendChild(buildMiniUserBox(t('reporterLabel'), rep.reporter || {}));
+          card.appendChild(pair);
+
+          if (rep.details) {
+            var det = document.createElement('p');
+            det.style.fontSize = '13.5px';
+            det.style.padding = '8px 12px';
+            det.style.background = 'var(--bg-secondary)';
+            det.style.borderRadius = '10px';
+            det.style.marginBottom = '8px';
+            det.textContent = rep.details;
+            card.appendChild(det);
+          }
+
+          // Evidence snippet
+          var evBox = document.createElement('div');
+          evBox.className = 'evidence-box';
+          var evTitle = document.createElement('div');
+          evTitle.style.fontWeight = '700';
+          evTitle.style.fontSize = '12px';
+          evTitle.style.color = 'var(--text-muted)';
+          evTitle.textContent = t('evidenceTitle');
+          evBox.appendChild(evTitle);
+
+          if (Array.isArray(rep.evidence) && rep.evidence.length) {
+            rep.evidence.forEach(function (line) {
+              var row = document.createElement('div');
+              row.className = 'evidence-line' + (line.senderUid === rep.reportedUid ? ' is-reported' : '');
+              var who = document.createElement('strong');
+              who.textContent = (line.senderName || 'User') + ': ';
+              var txt = document.createElement('span');
+              txt.textContent = line.text;
+              row.appendChild(who);
+              row.appendChild(txt);
+              evBox.appendChild(row);
+            });
+          } else {
+            var noEv = document.createElement('div');
+            noEv.style.fontSize = '12px';
+            noEv.style.color = 'var(--text-muted)';
+            noEv.style.marginTop = '4px';
+            noEv.textContent = t('noEvidence');
+            evBox.appendChild(noEv);
+          }
+          card.appendChild(evBox);
+
+          // Moderator note row
+          var noteRow = document.createElement('div');
+          noteRow.style.display = 'flex';
+          noteRow.style.gap = '8px';
+          noteRow.style.marginTop = '10px';
+
+          var noteInput = document.createElement('input');
+          noteInput.type = 'text';
+          noteInput.className = 'input-field';
+          noteInput.style.fontSize = '13px';
+          noteInput.style.padding = '8px 12px';
+          noteInput.placeholder = t('notePlaceholder');
+          noteInput.value = rep.adminNote || '';
+
+          var noteBtn = document.createElement('button');
+          noteBtn.type = 'button';
+          noteBtn.className = 'btn btn-secondary';
+          noteBtn.textContent = t('btnSaveNote');
+          noteBtn.onclick = function () {
+            apiFetch('/api/admin/reports/' + rep._id, {
+              method: 'PATCH',
+              body: JSON.stringify({ adminNote: noteInput.value.trim() })
+            }).then(function () { showToast(t('toastNoteSaved')); });
+          };
+          noteRow.appendChild(noteInput);
+          noteRow.appendChild(noteBtn);
+          card.appendChild(noteRow);
+
+          // Actions
+          var actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          if (rep.reported && !rep.reported.missing) {
+            var inspBtn = document.createElement('button');
+            inspBtn.type = 'button';
+            inspBtn.className = 'btn btn-secondary';
+            inspBtn.textContent = t('btnInspect');
+            inspBtn.onclick = function () { openUserModal(rep.reported); };
+            actions.appendChild(inspBtn);
+          }
+
+          if (rep.status === 'pending') {
+            var disBtn = document.createElement('button');
+            disBtn.type = 'button';
+            disBtn.className = 'btn btn-success';
+            disBtn.textContent = t('btnDismiss');
+            disBtn.onclick = function () {
+              apiFetch('/api/admin/reports/' + rep._id, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: 'dismissed', adminNote: noteInput.value.trim() })
+              }).then(function () {
+                showToast(t('toastDismissed'));
+                refreshEverything();
+              });
+            };
+            actions.appendChild(disBtn);
+          }
+
+          if (rep.reported && !rep.reported.missing) {
+            if (rep.reported.isBanned) {
+              var unbanBtn = document.createElement('button');
+              unbanBtn.type = 'button';
+              unbanBtn.className = 'btn btn-warning';
+              unbanBtn.textContent = t('btnUnban');
+              unbanBtn.onclick = function () {
+                apiFetch('/api/admin/users/' + rep.reported.uid + '/unban', { method: 'POST' })
+                  .then(function () { showToast(t('toastUnbanned')); refreshEverything(); });
+              };
+              actions.appendChild(unbanBtn);
+            } else {
+              var banBtn = document.createElement('button');
+              banBtn.type = 'button';
+              banBtn.className = 'btn btn-danger';
+              banBtn.textContent = t('btnBan');
+              banBtn.onclick = function () { openBanModal(rep.reported); };
+              actions.appendChild(banBtn);
+            }
+          }
+
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+      }
+
+      $('applyRepFilterBtn').onclick = function () { repPage = 1; loadReports(); };
+      $('repPrevBtn').onclick = function () { if (repPage > 1) { repPage--; loadReports(); } };
+      $('repNextBtn').onclick = function () { if (repPage < repTotalPages) { repPage++; loadReports(); } };
+
+      // Users Directory
+      function loadUsers() {
+        var q = $('userSearchInput').value.trim();
+        var filter = $('userFilterSelect').value;
+        apiFetch('/api/admin/users?q=' + encodeURIComponent(q) + '&filter=' + encodeURIComponent(filter) + '&page=' + usrPage)
+          .then(function (data) {
+            usrTotalPages = data.totalPages || 1;
+            $('usrPageLabel').textContent = data.page + ' / ' + usrTotalPages;
+            $('usrPrevBtn').disabled = data.page <= 1;
+            $('usrNextBtn').disabled = data.page >= usrTotalPages;
+            renderUsers(data.users || []);
+          })
+          .catch(function () {});
+      }
+
+      function renderUsers(listData) {
+        var list = $('usersList');
+        list.innerHTML = '';
+
+        if (!listData.length) {
+          var empty = document.createElement('div');
+          empty.className = 'card';
+          empty.style.textAlign = 'center';
+          empty.style.color = 'var(--text-muted)';
+          empty.textContent = t('noUsers');
+          list.appendChild(empty);
+          return;
+        }
+
+        listData.forEach(function (u) {
+          var card = document.createElement('div');
+          card.className = 'card';
+
+          var row = document.createElement('div');
+          row.style.display = 'flex';
+          row.style.flexWrap = 'wrap';
+          row.style.alignItems = 'center';
+          row.style.justifyContent = 'space-between';
+          row.style.gap = '12px';
+
+          var left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.alignItems = 'center';
+          left.style.gap = '12px';
+
+          var av = document.createElement('div');
+          av.className = 'avatar-sm';
+          renderAvatarEl(av, u.avatar);
+
+          var meta = document.createElement('div');
+          var nm = document.createElement('div');
+          nm.style.fontWeight = '800';
+          nm.innerHTML = escapeHtml((u.name || 'User') + (u.username ? ' (@' + u.username + ')' : '')) + (u.isVerified ? verifiedSvgHtml() : '');
+
+          var sub = document.createElement('div');
+          sub.style.fontSize = '12.5px';
+          sub.style.color = 'var(--text-muted)';
+          sub.style.marginTop = '3px';
+          sub.textContent = (u.phone || '—') + ' • ' + (u.province || '') + ' • ' + (u.reportCount || 0) + ' ' + t('reportsWord');
+
+          var badges = document.createElement('div');
+          badges.style.display = 'flex';
+          badges.style.gap = '6px';
+          badges.style.marginTop = '5px';
+
+          if (u.online) {
+            var b1 = document.createElement('span');
+            b1.className = 'badge badge-online';
+            b1.textContent = t('onlineWord');
+            badges.appendChild(b1);
+          }
+          var b2 = document.createElement('span');
+          b2.className = 'badge ' + (u.isBanned ? 'badge-banned' : 'badge-dismissed');
+          b2.textContent = u.isBanned ? t('bannedWord') : t('activeWord');
+          badges.appendChild(b2);
+          if (u.verificationStatus === 'pending' && !u.isVerified) {
+             var bv = document.createElement('span');
+             bv.className = 'badge badge-pending';
+             bv.textContent = t('verifyPendingWord');
+             badges.appendChild(bv);
+           }
+
+          meta.appendChild(nm);
+          meta.appendChild(sub);
+          meta.appendChild(badges);
+          left.appendChild(av);
+          left.appendChild(meta);
+
+          var right = document.createElement('div');
+          right.style.display = 'flex';
+          right.style.gap = '8px';
+          if (u.verificationStatus === 'pending' && !u.isVerified) {
+            var revTazBtn = document.createElement('button');
+            revTazBtn.type = 'button';
+            revTazBtn.className = 'btn btn-warning';
+            revTazBtn.textContent = t('btnReviewTazkira');
+            revTazBtn.onclick = function () { openUserModal(u); };
+            right.appendChild(revTazBtn);
+          }
+
+          var inspBtn = document.createElement('button');
+          inspBtn.type = 'button';
+          inspBtn.className = 'btn btn-secondary';
+          inspBtn.textContent = t('btnInspect');
+          inspBtn.onclick = function () { openUserModal(u); };
+          right.appendChild(inspBtn);
+
+          if (u.isBanned) {
+            var unb = document.createElement('button');
+            unb.type = 'button';
+            unb.className = 'btn btn-warning';
+            unb.textContent = t('btnUnban');
+            unb.onclick = function () {
+              apiFetch('/api/admin/users/' + u.uid + '/unban', { method: 'POST' })
+                .then(function () { showToast(t('toastUnbanned')); refreshEverything(); });
+            };
+            right.appendChild(unb);
+          } else {
+            var bn = document.createElement('button');
+            bn.type = 'button';
+            bn.className = 'btn btn-danger';
+            bn.textContent = t('btnBan');
+            bn.onclick = function () { openBanModal(u); };
+            right.appendChild(bn);
+          }
+
+          row.appendChild(left);
+          row.appendChild(right);
+          card.appendChild(row);
+          list.appendChild(card);
+        });
+      }
+
+      $('userSearchBtn').onclick = function () { usrPage = 1; loadUsers(); };
+      $('userFilterSelect').onchange = function () { usrPage = 1; loadUsers(); };
+      $('userSearchInput').onkeydown = function (e) { if (e.key === 'Enter') { usrPage = 1; loadUsers(); } };
+      $('usrPrevBtn').onclick = function () { if (usrPage > 1) { usrPage--; loadUsers(); } };
+      $('usrNextBtn').onclick = function () { if (usrPage < usrTotalPages) { usrPage++; loadUsers(); } };
+
+      // Inspect / Sanitize User Modal
+      function openUserModal(u) {
+        var body = $('userModalBody');
+        body.innerHTML = '';
+
+        var head = document.createElement('div');
+        head.style.display = 'flex';
+        head.style.alignItems = 'center';
+        head.style.gap = '14px';
+        head.style.marginBottom = '14px';
+
+        var av = document.createElement('div');
+        av.className = 'avatar-sm';
+        av.style.width = '68px'; av.style.height = '68px';
+        renderAvatarEl(av, u.avatar);
+
+        var info = document.createElement('div');
+        info.innerHTML =
+          '<h3 style="font-size:18px;font-weight:800;">' + escapeHtml((u.name || '') + (u.username ? ' (@' + u.username + ')' : '')) + (u.isVerified ? verifiedSvgHtml() : '') + '</h3>' +
+          '<div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">UID: ' + escapeHtml(u.uid) + '</div>' +
+          '<div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">Phone: ' + escapeHtml(u.phone || '—') + ' • ' + escapeHtml(u.province || '') + ' • ' + (u.age || '') + '</div>';
+
+        head.appendChild(av);
+        head.appendChild(info);
+        body.appendChild(head);
+
+        if (u.bio) {
+          var bio = document.createElement('p');
+          bio.style.fontSize = '13.5px';
+          bio.style.padding = '10px 12px';
+          bio.style.background = 'var(--bg-secondary)';
+          bio.style.borderRadius = '10px';
+          bio.style.marginBottom = '12px';
+          bio.textContent = u.bio;
+          body.appendChild(bio);
+        }
+
+        if (u.isBanned && u.banReason) {
+          var br = document.createElement('div');
+          br.className = 'error-banner';
+          br.textContent = t('bannedWord') + ': ' + u.banReason;
+          body.appendChild(br);
+        }
+
+        if (u.verificationStatus === 'pending') {
+          var vBox = document.createElement('div');
+          vBox.className = 'evidence-box';
+          vBox.style.marginBottom = '12px';
+
+          var vHead = document.createElement('div');
+          vHead.style.fontWeight = '800';
+          vHead.textContent = t('tazkiraDocsLbl');
+          vBox.appendChild(vHead);
+
+          var grid = document.createElement('div');
+          grid.className = 'verify-docs-grid';
+
+          [
+            { label: t('docFrontLbl'), src: u.verificationDocFront },
+            { label: t('docBackLbl'), src: u.verificationDocBack },
+            { label: t('docSelfieLbl'), src: u.verificationSelfie }
+          ].forEach(function (item) {
+            var card = document.createElement('div');
+            card.className = 'verify-doc-card';
+            var lbl = document.createElement('div');
+            lbl.style.fontSize = '11.5px';
+            lbl.style.fontWeight = '700';
+            lbl.textContent = item.label;
+            card.appendChild(lbl);
+
+            if (item.src) {
+              var im = document.createElement('img');
+              im.src = item.src;
+              im.onclick = function () {
+                $('adminLightboxImg').src = item.src;
+                $('adminLightbox').classList.remove('hidden');
+              };
+              card.appendChild(im);
+            }
+            grid.appendChild(card);
+          });
+
+          vBox.appendChild(grid);
+
+          if (u.verificationNote) {
+            var vNote = document.createElement('div');
+            vNote.style.margin = '6px 0';
+            vNote.innerHTML = '<strong>' + escapeHtml(t('verifyNoteLbl')) + ':</strong> ' + escapeHtml(u.verificationNote);
+            vBox.appendChild(vNote);
+          }
+
+          var vPriv = document.createElement('div');
+          vPriv.style.fontSize = '11.5px';
+          vPriv.style.color = 'var(--text-muted)';
+          vPriv.textContent = t('tazkiraAutoDeleteNote');
+          vBox.appendChild(vPriv);
+
+          body.appendChild(vBox);
+        }
+
+        // Sanitize buttons
+        var sanRow = document.createElement('div');
+        if (u.isVerified) {
+           var revBtn = document.createElement('button');
+           revBtn.className = 'btn btn-secondary';
+           revBtn.textContent = t('btnRevokeVerify');
+           revBtn.onclick = function () { verifyUserAction(u.uid, 'revoke', true); };
+           sanRow.appendChild(revBtn);
+         } else if (u.verificationStatus === 'pending') {
+           var appM = document.createElement('button');
+           appM.className = 'btn btn-success';
+           appM.textContent = t('btnApproveVerify');
+           appM.onclick = function () { verifyUserAction(u.uid, 'approve', true); };
+           sanRow.appendChild(appM);
+
+           var rejM = document.createElement('button');
+           rejM.className = 'btn btn-secondary';
+           rejM.textContent = t('btnRejectVerify');
+           rejM.onclick = function () { verifyUserAction(u.uid, 'reject', true); };
+           sanRow.appendChild(rejM);
+         } else {
+           var grBtn = document.createElement('button');
+           grBtn.className = 'btn btn-primary';
+           grBtn.textContent = t('btnGrantVerify');
+           grBtn.onclick = function () { verifyUserAction(u.uid, 'approve', true); };
+           sanRow.appendChild(grBtn);
+         }
+        sanRow.style.display = 'flex';
+        sanRow.style.flexWrap = 'wrap';
+        sanRow.style.gap = '8px';
+        sanRow.style.marginBottom = '14px';
+
+        if (u.avatar) {
+          var clrAv = document.createElement('button');
+          clrAv.className = 'btn btn-warning';
+          clrAv.textContent = t('btnClearAvatar');
+          clrAv.onclick = function () {
+            apiFetch('/api/admin/users/' + u.uid + '/sanitize', {
+              method: 'POST',
+              body: JSON.stringify({ clearAvatar: true })
+            }).then(function (res) {
+              showToast(t('toastSanitized'));
+              openUserModal(res.user);
+              refreshEverything();
+            });
+          };
+          sanRow.appendChild(clrAv);
+        }
+
+        if (u.bio) {
+          var clrBio = document.createElement('button');
+          clrBio.className = 'btn btn-warning';
+          clrBio.textContent = t('btnClearBio');
+          clrBio.onclick = function () {
+            apiFetch('/api/admin/users/' + u.uid + '/sanitize', {
+              method: 'POST',
+              body: JSON.stringify({ clearBio: true })
+            }).then(function (res) {
+              showToast(t('toastSanitized'));
+              openUserModal(res.user);
+              refreshEverything();
+            });
+          };
+          sanRow.appendChild(clrBio);
+        }
+
+        if (u.isBanned) {
+          var unb = document.createElement('button');
+          unb.className = 'btn btn-success';
+          unb.textContent = t('btnUnban');
+          unb.onclick = function () {
+            apiFetch('/api/admin/users/' + u.uid + '/unban', { method: 'POST' })
+              .then(function (res) {
+                showToast(t('toastUnbanned'));
+                openUserModal(res.user);
+                refreshEverything();
+              });
+          };
+          sanRow.appendChild(unb);
+        } else {
+          var bn = document.createElement('button');
+          bn.className = 'btn btn-danger';
+          bn.textContent = t('btnBan');
+          bn.onclick = function () {
+            $('userModal').classList.add('hidden');
+            openBanModal(u);
+          };
+          sanRow.appendChild(bn);
+        }
+
+        body.appendChild(sanRow);
+
+        // User's posts
+        if (Array.isArray(u.posts) && u.posts.length) {
+          var pTitle = document.createElement('h4');
+          pTitle.style.fontSize = '14px';
+          pTitle.style.fontWeight = '800';
+          pTitle.textContent = t('postsWord') + ' (' + u.posts.length + ')';
+          body.appendChild(pTitle);
+
+          u.posts.forEach(function (post) {
+            var item = document.createElement('div');
+            item.className = 'post-item';
+            if (post.text) {
+              var p = document.createElement('p');
+              p.style.fontSize = '13.5px';
+              p.textContent = post.text;
+              item.appendChild(p);
+            }
+            if (post.image) {
+              var im = document.createElement('img');
+              im.src = post.image;
+              item.appendChild(im);
+            }
+            var del = document.createElement('button');
+            del.className = 'btn btn-danger';
+            del.style.minHeight = '32px';
+            del.style.padding = '4px 10px';
+            del.style.fontSize = '12px';
+            del.style.marginTop = '8px';
+            del.textContent = t('btnDeletePost');
+            del.onclick = function () {
+              apiFetch('/api/admin/users/' + u.uid + '/sanitize', {
+                method: 'POST',
+                body: JSON.stringify({ deletePostId: post.id })
+              }).then(function (res) {
+                showToast(t('toastSanitized'));
+                openUserModal(res.user);
+                refreshEverything();
+              });
+            };
+            item.appendChild(del);
+            body.appendChild(item);
+          });
+        }
+
+        $('userModal').classList.remove('hidden');
+      }
+
+      $('closeUserModal').onclick = function () { $('userModal').classList.add('hidden'); };
+      $('closeAdminLightbox').onclick = function () { $('adminLightbox').classList.add('hidden'); };
+      $('adminLightbox').onclick = function (e) {
+        if (e.target === $('adminLightbox')) $('adminLightbox').classList.add('hidden');
+      };
+
+      // Ban Modal
+      function openBanModal(u) {
+        pendingBanTarget = u;
+        $('banModalTarget').textContent = (u.name || 'User') + (u.username ? ' (@' + u.username + ')' : '');
+        $('banReasonInput').value = t('defaultBanReason');
+        $('banModal').classList.remove('hidden');
+      }
+
+      $('cancelBanBtn').onclick = function () {
+        pendingBanTarget = null;
+        $('banModal').classList.add('hidden');
+      };
+
+      $('confirmBanBtn').onclick = function () {
+        if (!pendingBanTarget) return;
+        var reason = $('banReasonInput').value.trim() || t('defaultBanReason');
+        var uid = pendingBanTarget.uid;
+        $('confirmBanBtn').disabled = true;
+
+        apiFetch('/api/admin/users/' + uid + '/ban', {
+          method: 'POST',
+          body: JSON.stringify({ reason: reason })
+        })
+          .then(function () {
+            $('confirmBanBtn').disabled = false;
+            $('banModal').classList.add('hidden');
+            pendingBanTarget = null;
+            showToast(t('toastBanned'));
+            refreshEverything();
+          })
+          .catch(function () {
+            $('confirmBanBtn').disabled = false;
+          });
+      };
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      // ==================== INIT ====================
+      applyLanguage();
+      if (adminToken) {
+        enterAdminApp();
+      }
+    })();
+  </script>
+</body>
+</html>
