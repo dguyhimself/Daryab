@@ -1584,6 +1584,115 @@
         align-items: start;
       }
     }
+    .search-fallback-box {
+      background: var(--primary-soft);
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin: 0 auto 16px;
+      max-width: 400px;
+      text-align: center;
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .search-fallback-box.is-neutral {
+      background: var(--bg-secondary);
+    }
+    /* Organized Chat Header Menu & Unified Composer Pill */
+    .chat-header-wrap { position: relative; }
+
+    .chat-more-menu {
+      position: absolute;
+      top: 62px;
+      inset-inline-end: 12px;
+      width: 215px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: var(--shadow-lg);
+      z-index: 55;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      animation: scalePop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .chat-menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-align: start;
+      color: var(--text);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .chat-menu-item:hover { background: var(--bg-secondary); }
+    .chat-menu-item.is-active { background: var(--primary-soft); color: var(--primary); }
+    .chat-menu-item.is-saved { background: var(--success-soft); color: var(--success); }
+    .chat-menu-item.is-warning { color: var(--warning); }
+    .chat-menu-item.is-danger { color: var(--danger); }
+
+    .chat-menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 8px;
+    }
+
+    /* Unified Composer Bar (Physical LTR puts Send consistently on the right; change to rtl if you prefer left) */
+    .chat-composer {
+      direction: ltr;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .composer-pill {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      background: var(--bg-secondary);
+      border: 1.5px solid transparent;
+      border-radius: 24px;
+      padding: 4px 6px;
+      transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+      min-width: 0;
+    }
+
+    .composer-pill:focus-within {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .composer-tool-btn {
+      width: 34px;
+      height: 36px;
+      border-radius: 50%;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: color 0.15s, background 0.15s;
+    }
+    .composer-tool-btn:hover { color: var(--primary); background: var(--primary-soft); }
+
+    .composer-pill .composer-input {
+      background: transparent;
+      border: none;
+      padding: 8px 6px;
+      min-height: 36px;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .composer-pill .composer-input:focus {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
@@ -1912,6 +2021,14 @@
                   <span data-i18n="btnRandomConnect">اتصال تصادفی</span>
                 </button>
 
+                <div id="searchFallbackBox" class="search-fallback-box hidden">
+                  <p id="searchFallbackText" style="font-size:13px; font-weight:600; line-height:1.6; margin-bottom:10px;"></p>
+                  <button id="expandSearchBtn" type="button" class="btn btn-primary" style="min-height:40px; font-size:13.5px; border-radius:99px; width:100%;">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span data-i18n="btnExpandSearch">جستجو در کل افغانستان</span>
+                  </button>
+                </div>
+
                 <button id="cancelSearchBtn" class="btn btn-secondary hidden" style="min-width:200px;">
                   <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                   <span data-i18n="btnCancelSearch">لغو جستجو</span>
@@ -2201,7 +2318,11 @@
 
     <!-- ==================== CHAT VIEW ==================== -->
     <div id="chatView" class="chat-view hidden anim-fade">
-      <header class="chat-header">
+      <header class="chat-header chat-header-wrap">
+        <button id="chatLeaveBtn" class="btn-icon" aria-label="Leave" style="background:transparent;">
+          <svg class="icon flip-rtl" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+
         <button id="chatPartnerProfileBtn" class="chat-partner-trigger">
           <div class="avatar-sm" id="chatPartnerAvatar"></div>
           <div class="chat-partner-info">
@@ -2211,26 +2332,39 @@
         </button>
 
         <div class="chat-header-actions">
-          <button id="chatSaveBtn" class="btn-icon" aria-label="Save Contact">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          </button>
-          <button id="chatLikeBtn" class="btn-icon" aria-label="Like Profile">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          </button>
           <button id="chatGiftBtn" class="btn-icon" aria-label="Send Gift" style="color:var(--secondary);">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
           </button>
-          <button id="chatBlockBtn" class="btn-icon" aria-label="Block User" style="color:var(--danger);">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-          </button>
-          <button id="chatReportBtn" class="btn-icon" aria-label="Report" style="color:var(--warning);">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-          </button>
-          <button id="chatNextBtn" class="btn-icon" aria-label="Next Match" style="color:var(--primary);">
+          <button id="chatNextBtn" class="btn-icon" aria-label="Next Match" style="background:var(--primary-soft); color:var(--primary);">
             <svg class="icon icon-sm flip-rtl" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
           </button>
-          <button id="chatLeaveBtn" class="btn-icon" aria-label="Leave" style="color:var(--text-muted);">
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <button id="chatMoreBtn" class="btn-icon" aria-label="More Options">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <!-- Clean More Options Dropdown -->
+        <div id="chatMoreMenu" class="chat-more-menu hidden">
+          <button id="menuViewProfileBtn" type="button" class="chat-menu-item">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span data-i18n="menuProfile">مشاهده پروفایل</span>
+          </button>
+          <button id="chatLikeBtn" type="button" class="chat-menu-item">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span id="chatLikeText" data-i18n="menuLike">لایک پروفایل</span>
+          </button>
+          <button id="chatSaveBtn" type="button" class="chat-menu-item">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span id="chatSaveText" data-i18n="menuSave">ذخیره هم‌صحبت</span>
+          </button>
+          <div class="chat-menu-divider"></div>
+          <button id="chatReportBtn" type="button" class="chat-menu-item is-warning">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            <span data-i18n="menuReport">گزارش کاربر</span>
+          </button>
+          <button id="chatBlockBtn" type="button" class="chat-menu-item is-danger">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            <span data-i18n="menuBlock">مسدودیت دائم</span>
           </button>
         </div>
       </header>
@@ -2271,18 +2405,20 @@
 
       <div id="chatComposer" class="chat-composer">
         <input id="chatImageInput" type="file" accept="image/*" class="hidden" />
-        <button id="chatImageBtn" class="btn-icon" aria-label="Send Image">
-          <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-        </button>
-        <button id="chatMicBtn" class="btn-icon" aria-label="Voice Note">
-          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-        </button>
-        <button id="chatEmojiBtn" class="btn-icon" aria-label="Emoji">
-          <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
-        </button>
-        <textarea id="chatInput" class="composer-input" rows="1"></textarea>
+        <div class="composer-pill">
+          <button id="chatEmojiBtn" type="button" class="composer-tool-btn" aria-label="Emoji">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+          <textarea id="chatInput" class="composer-input" rows="1" dir="auto"></textarea>
+          <button id="chatImageBtn" type="button" class="composer-tool-btn" aria-label="Send Image">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <button id="chatMicBtn" type="button" class="composer-tool-btn" aria-label="Voice Note">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+        </div>
         <button id="chatSendBtn" class="send-btn" aria-label="Send">
-          <svg class="icon icon-sm flip-rtl" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         </button>
       </div>
 
@@ -2533,6 +2669,13 @@
 
       var I18N = {
         fa: {
+          menuProfile: 'مشاهده پروفایل',
+          menuLike: 'لایک پروفایل',
+          menuLiked: 'لایک شد',
+          menuSave: 'ذخیره هم‌صحبت',
+          menuSaved: 'ذخیره شد',
+          menuReport: 'گزارش کاربر',
+          menuBlock: 'مسدودیت دائم',
           appName: 'هم‌صحبت',
           switchLangLabel: 'English',
           welcomeTitle: 'به هم‌صحبت خوش آمدید',
@@ -2591,6 +2734,10 @@
           maxAgeLbl: 'حداکثر سن',
           btnRandomConnect: 'اتصال تصادفی',
           btnCancelSearch: 'لغو جستجو',
+          fallbackFilterMsg: 'هنوز هم‌صحبتی با فیلترهای انتخابی شما پیدا نشد. می‌خواهید در همه ولایت‌ها و مشاغل جستجو کنیم؟',
+          btnExpandSearch: 'جستجو در کل افغانستان',
+          fallbackWaitMsg: 'کاربران آنلاین دیگر هم‌اکنون در گفتگو هستند. کمی صبر کنید، به‌محض آزاد شدن متصل می‌شوید...',
+          expandedToast: 'جستجو به سراسر افغانستان گسترش یافت!',
           safetyTitle: 'اصول و امنیت گفتگو',
           safetyDesc: 'احترام متقابل اولویت ماست. می‌توانید افراد خوش‌برخورد را ذخیره کنید تا بعداً دوباره گفتگو نمایید، یا افراد مزاحم را برای همیشه مسدود و گزارش کنید.',
           navHome: 'داشبورد',
@@ -2743,6 +2890,13 @@
           ]
         },
         en: {
+          menuProfile: 'View Profile',
+          menuLike: 'Like Profile',
+          menuLiked: 'Liked',
+          menuSave: 'Save Contact',
+          menuSaved: 'Saved',
+          menuReport: 'Report User',
+          menuBlock: 'Block User',
           appName: 'Hamsohbat',
           switchLangLabel: 'دری',
           welcomeTitle: 'Welcome to Hamsohbat',
@@ -2801,6 +2955,10 @@
           maxAgeLbl: 'Max Age',
           btnRandomConnect: 'Connect Randomly',
           btnCancelSearch: 'Cancel Search',
+          fallbackFilterMsg: 'No exact match found for your filters yet. Expand search to all of Afghanistan?',
+          btnExpandSearch: 'Search All of Afghanistan',
+          fallbackWaitMsg: 'Other online users are currently in chats. Hang tight—you will be connected as soon as someone is free!',
+          expandedToast: 'Search expanded to all of Afghanistan!',
           safetyTitle: 'Community & Safety',
           safetyDesc: 'Mutual respect comes first. Save kind people to chat again later, or permanently block and report anyone who behaves inappropriately.',
           navHome: 'Dashboard',
@@ -2978,6 +3136,7 @@
       var likedPostIdsLocal = new Set();
       var chatActive = false;
       var isSearching = false;
+      var searchFallbackTimer = null;
       var replyState = null;
       var selectedReportReason = 'harassment';
       var typingTimer = null;
@@ -4178,6 +4337,41 @@
       };
 
       // ==================== MATCHING & SOCKET EVENTS ====================
+function hasActiveAdvFilters() {
+        return (
+          ($('filterProvince').value && $('filterProvince').value !== 'all') ||
+          ($('filterJob').value && $('filterJob').value !== 'all') ||
+          ($('filterTag').value && $('filterTag').value !== 'all') ||
+          parseInt($('filterMinAge').value, 10) > 18 ||
+          parseInt($('filterMaxAge').value, 10) < 99
+        );
+      }
+
+      function scheduleSearchFallback() {
+        clearTimeout(searchFallbackTimer);
+        $('searchFallbackBox').classList.add('hidden');
+        $('searchFallbackBox').classList.remove('is-neutral');
+
+        if (hasActiveAdvFilters()) {
+          searchFallbackTimer = setTimeout(function () {
+            if (!isSearching) return;
+            $('searchFallbackText').textContent = t('fallbackFilterMsg');
+            $('searchFallbackText').style.marginBottom = '10px';
+            $('expandSearchBtn').classList.remove('hidden');
+            $('searchFallbackBox').classList.remove('is-neutral', 'hidden');
+          }, 10000);
+        } else {
+          searchFallbackTimer = setTimeout(function () {
+            if (!isSearching) return;
+            $('searchFallbackText').textContent = t('fallbackWaitMsg');
+            $('searchFallbackText').style.marginBottom = '0';
+            $('expandSearchBtn').classList.add('hidden');
+            $('searchFallbackBox').classList.add('is-neutral');
+            $('searchFallbackBox').classList.remove('hidden');
+          }, 14000);
+        }
+      }
+
       function updateMatchUI() {
         var card = $('matchCard');
         if (isSearching) {
@@ -4189,6 +4383,8 @@
           $('connectRandomBtn').classList.add('hidden');
           $('cancelSearchBtn').classList.remove('hidden');
         } else {
+          clearTimeout(searchFallbackTimer);
+          $('searchFallbackBox').classList.add('hidden');
           card.classList.remove('searching');
           $('matchHeading').textContent = t('readyTitle');
           $('matchSub').textContent = t('readySub');
@@ -4203,6 +4399,7 @@
         if (!socket.connected) socket.connect();
         isSearching = true;
         updateMatchUI();
+        scheduleSearchFallback();
         socket.emit('find_match', {
           provinceFilter: $('filterProvince').value || 'all',
           jobFilter: $('filterJob').value || 'all',
@@ -4211,6 +4408,14 @@
           maxAge: parseInt($('filterMaxAge').value, 10) || 99
         });
       }
+
+      $('expandSearchBtn').onclick = function () {
+        if (!isSearching) return;
+        $('resetAdvBtn').click();
+        socket.emit('expand_match_search');
+        scheduleSearchFallback();
+        showToast(t('expandedToast'));
+      };
 
       $('connectRandomBtn').onclick = startSearch;
       $('cancelSearchBtn').onclick = function () {
@@ -4587,14 +4792,15 @@
 
       function updateLikeButtonsUI() {
         var btn = $('chatLikeBtn');
+        var txt = $('chatLikeText');
         var mBtn = $('modalLikeBtn');
         if (partnerLiked) {
-          btn.style.background = 'var(--primary-soft)';
-          btn.style.color = 'var(--primary)';
+          btn.classList.add('is-active');
+          if (txt) txt.textContent = t('menuLiked');
           mBtn.innerHTML = '<svg class="icon icon-sm" style="fill:currentColor;" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>' + t('btnLikedProfile') + '</span>';
         } else {
-          btn.style.background = '';
-          btn.style.color = '';
+          btn.classList.remove('is-active');
+          if (txt) txt.textContent = t('menuLike');
           mBtn.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span>' + t('btnLikeProfile') + '</span>';
         }
       }
@@ -4602,14 +4808,15 @@
       function updateSaveButtonUI() {
         var saved = currentPartner && isPartnerSaved(currentPartner.uid);
         var btn = $('chatSaveBtn');
+        var txt = $('chatSaveText');
         var mBtn = $('modalSaveBtn');
         if (saved) {
-          btn.style.background = 'var(--success-soft)';
-          btn.style.color = 'var(--success)';
+          btn.classList.add('is-saved');
+          if (txt) txt.textContent = t('menuSaved');
           mBtn.innerHTML = '<svg class="icon icon-sm" style="fill:currentColor;" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>' + t('btnSavedContact') + '</span>';
         } else {
-          btn.style.background = '';
-          btn.style.color = '';
+          btn.classList.remove('is-saved');
+          if (txt) txt.textContent = t('menuSave');
           mBtn.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>' + t('btnSaveContact') + '</span>';
         }
       }
@@ -4648,7 +4855,36 @@
       $('chatBlockBtn').onclick = triggerBlockCurrentPartner;
       $('modalBlockBtn').onclick = triggerBlockCurrentPartner;
 
+      function closeChatMoreMenu() {
+        $('chatMoreMenu').classList.add('hidden');
+      }
+
+      $('chatMoreBtn').onclick = function (e) {
+        e.stopPropagation();
+        $('chatMoreMenu').classList.toggle('hidden');
+      };
+
+      $('menuViewProfileBtn').onclick = function () {
+        closeChatMoreMenu();
+        openPartnerModal(currentPartner, false);
+      };
+
+      document.addEventListener('click', function (e) {
+        var menu = $('chatMoreMenu');
+        if (menu && !menu.classList.contains('hidden')) {
+          if (!menu.contains(e.target) && e.target !== $('chatMoreBtn')) {
+            closeChatMoreMenu();
+          }
+        }
+      });
+
+      // Also close dropdown whenever a menu action is tapped
+      ['chatLikeBtn', 'chatSaveBtn', 'chatBlockBtn', 'chatReportBtn', 'chatGiftBtn', 'chatNextBtn', 'chatLeaveBtn'].forEach(function (id) {
+        $(id).addEventListener('click', closeChatMoreMenu);
+      });
+
       function openChatScreen(partner, isDirect) {
+        closeChatMoreMenu();
         $('chatView').classList.remove('hidden');
         $('chatComposer').classList.remove('hidden');
         $('disconnectedBar').classList.add('hidden');
