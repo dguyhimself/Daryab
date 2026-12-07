@@ -2123,6 +2123,172 @@
       pointer-events: none;
       -webkit-user-drag: none;
     }
+/* ==================== LEVELS, XP, BADGES & 7-DAY STREAK ==================== */
+    .level-box {
+      background: var(--bg-secondary);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+
+    .level-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      background: var(--gradient);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .xp-bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--border-strong);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .xp-bar-fill {
+      height: 100%;
+      background: var(--gradient);
+      border-radius: 99px;
+      transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .rep-badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid rgba(225, 29, 72, 0.18);
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.15s ease;
+    }
+    .rep-badge-chip:active { transform: scale(0.96); }
+
+    .rep-badge-chip .icon {
+      width: 13px;
+      height: 13px;
+    }
+
+    .rep-badge-chip.is-gold {
+      background: var(--warning-soft);
+      color: #D97706;
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+    html[data-theme="dark"] .rep-badge-chip.is-gold { color: #FBBF24; }
+
+    .rep-badge-chip.is-green {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .rep-badge-chip.is-purple {
+      background: rgba(139, 92, 246, 0.14);
+      color: var(--secondary);
+      border-color: rgba(139, 92, 246, 0.25);
+    }
+
+    .rep-badge-chip.is-locked {
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      border-color: transparent;
+      opacity: 0.55;
+    }
+
+    .streak-wrap {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--bg-secondary);
+    }
+
+    .streak-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .streak-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .streak-day {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 3px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .streak-day .icon {
+      width: 17px;
+      height: 17px;
+    }
+
+    .streak-day.is-done {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .streak-day.is-next {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.18);
+    }
+
+    .streak-day.is-grand:not(.is-done) {
+      border-color: rgba(139, 92, 246, 0.45);
+      color: var(--secondary);
+    }
+
+    .streak-day.is-grand.is-done {
+      background: var(--gradient);
+      color: #FFFFFF;
+      border-color: transparent;
+    }
   </style>
 </head>
 <body>
@@ -2352,9 +2518,20 @@
                   </div>
 
                   <h2 id="dashName" style="font-size:20px; font-weight:800;"></h2>
+
                   <div class="mood-pill" id="dashMoodPill">
                     <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     <span id="dashMoodText"></span>
+                  </div>
+
+                  <div id="dashLevelBox" class="level-box">
+                    <div class="level-top-row">
+                      <span id="dashLevelPill" class="level-pill">Lv. 1</span>
+                      <span id="dashXpLabel" style="font-size:11.5px; font-weight:700; color:var(--text-muted);">0 / 100 XP</span>
+                    </div>
+                    <div class="xp-bar-track">
+                      <div id="dashXpFill" class="xp-bar-fill" style="width:0%;"></div>
+                    </div>
                   </div>
 
                   <div class="profile-meta-row">
@@ -2398,22 +2575,12 @@
                     <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);" data-i18n="receivedGiftsTitle">هدایای دریافت‌شده شما</div>
                     <div id="dashReceivedGifts" class="gifts-showcase-row"></div>
                   </div>
-                </div>
-              </div>
-
-              <!-- Gift Inventory Wallet -->
-              <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                  <div>
-                    <h3 style="font-size:15.5px; font-weight:700;" data-i18n="giftWalletTitle">کیف هدایای شما</h3>
-                    <p style="font-size:12px; color:var(--text-muted);" data-i18n="giftWalletSub">موجودی محدود برای هدیه دادن در گفتگو</p>
+<!-- Reputation Badges Showcase -->
+                  <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+                    <div style="font-size:12.5px; font-weight:700; color:var(--text-muted);" data-i18n="reputationBadgesTitle">نشان‌های افتخار و خوش‌نامی</div>
+                    <div id="dashBadgesRow" class="badges-row"></div>
                   </div>
-                  <button id="claimDailyGiftBtn" class="btn btn-soft-pink" style="min-height:36px; padding:6px 12px; font-size:12px;">
-                    <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
-                    <span id="claimDailyText" data-i18n="claimDaily">هدیه روزانه</span>
-                  </button>
                 </div>
-                <div id="dashGiftWallet" class="gift-grid"></div>
               </div>
             </div>
 
@@ -2507,6 +2674,28 @@
                   </div>
                   <p style="font-size:12.5px; color:var(--text-muted);" id="dashPostsHint"></p>
                 </div>
+              </div>
+
+              <!-- Gift Inventory Wallet -->
+              <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <div>
+                    <h3 style="font-size:15.5px; font-weight:700;" data-i18n="giftWalletTitle">کیف هدایای شما</h3>
+                    <p style="font-size:12px; color:var(--text-muted);" data-i18n="giftWalletSub">موجودی محدود برای هدیه دادن در گفتگو</p>
+                  </div>
+                  <button id="claimDailyGiftBtn" class="btn btn-soft-pink" style="min-height:36px; padding:6px 12px; font-size:12px;">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg>
+                    <span id="claimDailyText" data-i18n="claimDaily">هدیه روزانه</span>
+                  </button>
+                </div>
+                <div class="streak-wrap">
+                  <div class="streak-header">
+                    <span data-i18n="streakTrackerTitle">حضور روزانه (۷ روزه)</span>
+                    <span id="streakCounterBadge" style="color:var(--primary);"></span>
+                  </div>
+                  <div id="streakTrackerGrid" class="streak-grid"></div>
+                </div>
+                <div id="dashGiftWallet" class="gift-grid"></div>
               </div>
 
               <div class="card">
@@ -2904,6 +3093,8 @@
         <div id="modalPartnerMeta" style="font-size:13.5px; color:var(--text-muted); margin:6px 0 8px;"></div>
         <div id="modalPartnerMood" class="mood-pill" style="margin-bottom:10px;"></div>
         <div id="modalPartnerLikes" style="margin-bottom:10px;"></div>
+        <div id="modalPartnerLevel" style="margin-bottom:8px; display:flex; justify-content:center;"></div>
+        <div id="modalPartnerBadges" class="badges-row" style="justify-content:center; margin-bottom:12px;"></div>
 
         <!-- Detailed Received Gifts of Partner -->
         <div id="modalPartnerGiftsBox" style="margin-bottom:12px;">
@@ -3255,8 +3446,79 @@
         { fa: ['کار از خانه 🏡', 'سفر کاری دائم 🧳'], en: ['Work From Home 🏡', 'Travel For Work 🧳'] }
       ];
 
+      var LEVEL_TITLES = [
+        { fa: 'تازه‌وارد', en: 'Newcomer' },
+        { fa: 'هم‌صحبت', en: 'Conversationalist' },
+        { fa: 'آشنا', en: 'Companion' },
+        { fa: 'دوست‌داشتنی', en: 'Likable' },
+        { fa: 'محبوب', en: 'Popular' },
+        { fa: 'ستاره', en: 'Rising Star' },
+        { fa: 'الماس', en: 'Diamond' },
+        { fa: 'ارشد', en: 'Veteran' },
+        { fa: 'افسانه', en: 'Legend' },
+        { fa: 'سلطان گفتگو', en: 'Grand Master' }
+      ];
+
+      var LOCK_SVG = '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+
+      var BADGE_DEFS = {
+        friendly: {
+          fa: 'خوش‌برخورد', en: 'Friendly',
+          hintFa: 'با دریافت ۱۰+ لایک باز می‌شود', hintEn: 'Unlock at 10+ profile likes',
+          cls: 'is-green',
+          svg: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>'
+        },
+        generous: {
+          fa: 'سخاوتمند', en: 'Generous',
+          hintFa: 'با ارسال ۳+ هدیه باز می‌شود', hintEn: 'Unlock by sending 3+ gifts',
+          cls: 'is-purple',
+          svg: '<svg class="icon" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>'
+        },
+        trusted: {
+          fa: 'مورد اعتماد', en: 'Trusted',
+          hintFa: 'حساب تاییدشده بدون هیچ گزارش تخلف', hintEn: 'Verified profile with 0 reports',
+          cls: 'is-gold',
+          svg: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>'
+        },
+        storyteller: {
+          fa: 'خلاق', en: 'Storyteller',
+          hintFa: 'با انتشار ۳+ پست در پروفایل باز می‌شود', hintEn: 'Unlock with 3+ profile posts',
+          cls: '',
+          svg: '<svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>'
+        },
+        dedicated: {
+          fa: 'پایبند', en: 'Dedicated',
+          hintFa: 'با تکمیل ۷ روز حضور متوالی باز می‌شود', hintEn: 'Unlock by completing a 7-day streak',
+          cls: 'is-gold',
+          svg: '<svg class="icon" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+        },
+        beloved: {
+          fa: 'محبوب دل‌ها', en: 'Beloved',
+          hintFa: 'با دریافت ۱۰+ هدیه باز می‌شود', hintEn: 'Unlock by receiving 10+ gifts',
+          cls: '',
+          svg: '<svg class="icon" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+        }
+      };
+
+      var STREAK_DAYS_UI = [
+        { day: 1, giftId: 'flower', label: '+2' },
+        { day: 2, giftId: 'coffee', label: '+2' },
+        { day: 3, giftId: 'flower', label: '+4' },
+        { day: 4, giftId: 'star', label: '+2' },
+        { day: 5, giftId: 'star', label: '+4' },
+        { day: 6, giftId: 'gem', label: '+3' },
+        { day: 7, giftId: 'crown', label: '+2' }
+      ];
       var I18N = {
         fa: {
+          reputationBadgesTitle: 'نشان‌های افتخار و خوش‌نامی',
+          streakTrackerTitle: 'حضور روزانه (۷ روزه)',
+          streakCountText: 'روز {n} از ۷',
+          streakDayPrefix: 'روز ',
+          claimDayBtn: 'دریافت روز {n}',
+          streakRewardToast: 'جایزه روز {n} (+{xp} XP) به کیف شما اضافه شد!',
+          levelPrefix: 'سطح ',
+          maxLevelLabel: 'حداکثر سطح',
           menuProfile: 'مشاهده پروفایل',
           menuLike: 'لایک پروفایل',
           menuLiked: 'لایک شد',
@@ -3537,6 +3799,14 @@
           ]
         },
         en: {
+          reputationBadgesTitle: 'Reputation Badges',
+          streakTrackerTitle: '7-Day Check-In Streak',
+          streakCountText: 'Day {n} of 7',
+          streakDayPrefix: 'D',
+          claimDayBtn: 'Claim Day {n}',
+          streakRewardToast: 'Day {n} reward (+{xp} XP) added to your wallet!',
+          levelPrefix: 'Lv. ',
+          maxLevelLabel: 'MAX LEVEL',
           menuProfile: 'View Profile',
           menuLike: 'Like Profile',
           menuLiked: 'Liked',
@@ -3896,7 +4166,9 @@
         } catch (e) {}
         return {
           inventory: { flower: 3, coffee: 3, gem: 1, star: 2, crown: 1 },
-          lastDailyClaim: 0
+          lastDailyClaim: 0,
+          streak: 0,
+          maxStreak: 0
         };
       }
 
@@ -4092,6 +4364,39 @@
         }
       }
 
+      function getLevelTitle(lvl) {
+        var idx = Math.max(0, Math.min(LEVEL_TITLES.length - 1, (lvl || 1) - 1));
+        return LEVEL_TITLES[idx][prefs.lang];
+      }
+
+      function renderBadgesList(container, unlockedIds, showLocked) {
+        container.innerHTML = '';
+        var unlocked = Array.isArray(unlockedIds) ? unlockedIds : [];
+        Object.keys(BADGE_DEFS).forEach(function (key) {
+          var isUnlocked = unlocked.indexOf(key) !== -1;
+          if (!isUnlocked && !showLocked) return;
+          var def = BADGE_DEFS[key];
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'rep-badge-chip ' + (isUnlocked ? def.cls : 'is-locked');
+          var hint = prefs.lang === 'fa' ? def.hintFa : def.hintEn;
+          chip.title = hint;
+          chip.innerHTML = isUnlocked ? def.svg : LOCK_SVG;
+          var lbl = document.createElement('span');
+          lbl.textContent = def[prefs.lang];
+          chip.appendChild(lbl);
+          chip.onclick = function () { showToast(def[prefs.lang] + ' — ' + hint); };
+          container.appendChild(chip);
+        });
+      }
+      function getEffectiveStreak() {
+        var now = Date.now();
+        var dayMs = 24 * 60 * 60 * 1000;
+        var last = wallet.lastDailyClaim || 0;
+        var s = wallet.streak || 0;
+        if (last > 0 && (now - last) >= 2 * dayMs) return 0;
+        return s;
+      }
       function showToast(msg) {
         var el = $('toast');
         el.textContent = msg;
@@ -4718,6 +5023,11 @@
         if (!profile) return;
         renderAvatar($('dashAvatar'), profile.avatar, profile.name);
         setNameWithBadge($('dashName'), profile.name + (profile.username ? ' (@' + profile.username + ')' : ''), profile.isVerified);
+        var gam = profile.gamification || { xp: 0, level: 1, nextLevelXp: 100, progressPct: 0, badges: [] };
+        $('dashLevelPill').textContent = t('levelPrefix') + gam.level + ' • ' + getLevelTitle(gam.level);
+        $('dashXpLabel').textContent = gam.level >= 10 ? (gam.xp + ' XP (' + t('maxLevelLabel') + ')') : (gam.xp + ' / ' + gam.nextLevelXp + ' XP');
+        $('dashXpFill').style.width = (gam.progressPct || 0) + '%';
+        renderBadgesList($('dashBadgesRow'), gam.badges, true);
         $('dashMoodText').textContent = getMoodName(profile.mood || 'chatting');
         $('dashProvince').textContent = getProvinceName(profile.province);
         $('dashJob').textContent = getJobName(profile.job);
@@ -4759,9 +5069,40 @@
           box.appendChild(pill);
         });
 
-        var canClaim = (Date.now() - (wallet.lastDailyClaim || 0)) >= 24 * 60 * 60 * 1000;
-        $('claimDailyText').textContent = canClaim ? t('claimDaily') : t('claimedDaily');
+        var now = Date.now();
+        var dayMs = 24 * 60 * 60 * 1000;
+        var canClaim = (now - (wallet.lastDailyClaim || 0)) >= dayMs;
+        var effStreak = getEffectiveStreak();
+        var nextDay = effStreak >= 7 ? (canClaim ? 1 : 7) : (effStreak + 1);
+
+        $('streakCounterBadge').textContent = t('streakCountText').replace('{n}', effStreak);
+        $('claimDailyText').textContent = canClaim
+          ? t('claimDayBtn').replace('{n}', effStreak >= 7 ? 1 : effStreak + 1)
+          : t('claimedDaily');
         $('claimDailyGiftBtn').style.opacity = canClaim ? '1' : '0.6';
+
+      var sGrid = $('streakTrackerGrid');
+        if (sGrid) {
+          sGrid.innerHTML = '';
+          var checkSvg = '<svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+          STREAK_DAYS_UI.forEach(function (item) {
+            var isDone = item.day <= effStreak && !(effStreak >= 7 && canClaim);
+            var isNext = canClaim && item.day === (effStreak >= 7 ? 1 : nextDay);
+
+            var cell = document.createElement('div');
+            cell.className = 'streak-day'
+              + (isDone ? ' is-done' : '')
+              + (isNext ? ' is-next' : '')
+              + (item.day === 7 ? ' is-grand' : '');
+
+            var iconHtml = isDone ? checkSvg : getGiftObj(item.giftId).svg;
+            cell.innerHTML =
+              '<span>' + t('streakDayPrefix') + item.day + '</span>' +
+              '<span>' + iconHtml + '</span>' +
+              '<span style="font-size:10px;">' + item.label + '</span>';
+            sGrid.appendChild(cell);
+          });
+        }
       }
 
       $('claimDailyGiftBtn').onclick = function () {
@@ -5516,6 +5857,7 @@ function hasActiveAdvFilters() {
       socket.on('post_created', function (data) {
         if (!profile || !data || !Array.isArray(data.posts)) return;
         profile.posts = data.posts;
+        if (data.gamification) profile.gamification = data.gamification;
         cacheProfileLocal(profile);
         renderMyPosts();
         renderDashboardProfile();
@@ -5526,6 +5868,7 @@ function hasActiveAdvFilters() {
       socket.on('post_deleted', function (data) {
         if (!profile || !data || !Array.isArray(data.posts)) return;
         profile.posts = data.posts;
+        if (data.gamification) profile.gamification = data.gamification;
         cacheProfileLocal(profile);
         renderMyPosts();
         renderDashboardProfile();
@@ -5535,10 +5878,16 @@ function hasActiveAdvFilters() {
         if (!data || !data.wallet) return;
         wallet = data.wallet;
         saveWallet();
+        if (profile && data.gamification) {
+          profile.gamification = data.gamification;
+          cacheProfileLocal(profile);
+          renderDashboardProfile();
+        }
         renderGiftWallet();
         if (data.claimed) {
           playSound('gift');
-          showToast(t('dailyClaimedToast'));
+          var xpGained = (data.reward && data.reward.xp) || 20;
+          showToast(t('streakRewardToast').replace('{n}', data.streakDay || 1).replace('{xp}', xpGained));
         }
       });
 
@@ -5647,6 +5996,9 @@ function hasActiveAdvFilters() {
       });
 
       socket.on('like_confirmed', function (data) {
+        if (currentPartner && data && data.partnerGamification) {
+          currentPartner.gamification = data.partnerGamification;
+        }
         partnerLiked = true;
         if (currentPartner && data) currentPartner.likes = data.partnerLikes;
         updateLikeButtonsUI();
@@ -5656,6 +6008,7 @@ function hasActiveAdvFilters() {
       socket.on('profile_liked', function (data) {
         if (!profile) return;
         profile.likes = data && typeof data.totalLikes === 'number' ? data.totalLikes : (profile.likes || 0) + 1;
+        if (data && data.gamification) profile.gamification = data.gamification;
         cacheProfileLocal(profile);
         renderDashboardProfile();
         playSound('gift');
@@ -5685,6 +6038,9 @@ function hasActiveAdvFilters() {
       });
 
       socket.on('gift_sent', function (data) {
+        if (currentPartner && data && data.partnerGamification) {
+          currentPartner.gamification = data.partnerGamification;
+        }
         if (currentPartner && data && data.partnerGifts) {
           currentPartner.receivedGifts = data.partnerGifts;
           if (isPartnerSaved(currentPartner.uid)) addOrUpdateSavedContact(currentPartner);
@@ -5697,6 +6053,7 @@ function hasActiveAdvFilters() {
       socket.on('receive_gift', function (data) {
         if (!profile || !data) return;
         if (data.totalGifts) profile.receivedGifts = data.totalGifts;
+        if (data && data.gamification) profile.gamification = data.gamification;
         cacheProfileLocal(profile);
         renderDashboardProfile();
         var g = getGiftObj(data.giftId);
@@ -6166,10 +6523,27 @@ function hasActiveAdvFilters() {
         renderAvatar(av, partner.avatar, partner.name);
         intro.appendChild(av);
 
-        var title = document.createElement('div');
+      var title = document.createElement('div');
         title.style.fontWeight = '800'; title.style.fontSize = '16px';
         setNameWithBadge(title, partner.name + ', ' + partner.age, partner.isVerified);
         intro.appendChild(title);
+
+        var pGam = partner.gamification || { level: 1, badges: [] };
+        var pLvlWrap = document.createElement('div');
+        pLvlWrap.style.marginTop = '7px';
+        var pLvl = document.createElement('span');
+        pLvl.className = 'level-pill';
+        pLvl.textContent = t('levelPrefix') + pGam.level + ' • ' + getLevelTitle(pGam.level);
+        pLvlWrap.appendChild(pLvl);
+        intro.appendChild(pLvlWrap);
+
+        if (pGam.badges && pGam.badges.length) {
+          var pBadges = document.createElement('div');
+          pBadges.className = 'badges-row';
+          pBadges.style.justifyContent = 'center';
+          renderBadgesList(pBadges, pGam.badges, false);
+          intro.appendChild(pBadges);
+        }
 
         var meta = document.createElement('div');
         meta.style.fontSize = '12.5px'; meta.style.color = 'var(--text-muted)'; meta.style.marginTop = '4px';
@@ -6675,6 +7049,9 @@ function hasActiveAdvFilters() {
         $('modalPartnerMeta').textContent = getProvinceName(partner.province) + ' • ' + getJobName(partner.job);
         $('modalPartnerMood').textContent = getMoodName(partner.mood || 'chatting');
         $('modalPartnerLikes').innerHTML = '<span class="tag-readonly">' + (partner.likes || 0) + ' ' + t('likesWord') + '</span>';
+        var mGam = partner.gamification || { level: 1, badges: [] };
+        $('modalPartnerLevel').innerHTML = '<span class="level-pill">' + t('levelPrefix') + mGam.level + ' • ' + escapeHtml(getLevelTitle(mGam.level)) + '</span>';
+        renderBadgesList($('modalPartnerBadges'), mGam.badges, false);
 
         renderReceivedGiftsBreakdown($('modalPartnerGiftsRow'), partner.receivedGifts, false);
 
