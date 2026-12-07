@@ -87,6 +87,8 @@ const userSchema = new mongoose.Schema({
     star: { type: Number, default: 0 },
     crown: { type: Number, default: 0 }
   },
+sentGiftsCount: { type: Number, default: 0 },
+  bonusXp: { type: Number, default: 0 },
   wallet: {
     inventory: {
       flower: { type: Number, default: 3 },
@@ -95,7 +97,9 @@ const userSchema = new mongoose.Schema({
       star: { type: Number, default: 2 },
       crown: { type: Number, default: 1 }
     },
-    lastDailyClaim: { type: Number, default: 0 }
+    lastDailyClaim: { type: Number, default: 0 },
+    streak: { type: Number, default: 0 },
+    maxStreak: { type: Number, default: 0 }
   },
   posts: { type: [postSchema], default: [] },
   savedUids: { type: [String], default: [] },
@@ -353,6 +357,68 @@ function sanitizeProfileFields(raw) {
   };
 }
 
+const LEVEL_THRESHOLDS = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200];
+
+const DAILY_STREAK_REWARDS = [
+  { day: 1, gifts: { flower: 2 }, xp: 20 },
+  { day: 2, gifts: { coffee: 2 }, xp: 25 },
+  { day: 3, gifts: { flower: 2, coffee: 2 }, xp: 30 },
+  { day: 4, gifts: { star: 2 }, xp: 40 },
+  { day: 5, gifts: { star: 2, coffee: 2 }, xp: 50 },
+  { day: 6, gifts: { gem: 1, star: 2 }, xp: 75 },
+  { day: 7, gifts: { crown: 1, gem: 1 }, xp: 120 }
+];
+
+function computeGamification(doc) {
+  if (!doc) {
+    return { xp: 0, level: 1, currentLevelXp: 0, nextLevelXp: 100, progressPct: 0, badges: [] };
+  }
+
+  const g = doc.receivedGifts || {};
+  const totalReceivedGifts =
+    (g.flower || 0) + (g.coffee || 0) + (g.gem || 0) + (g.star || 0) + (g.crown || 0);
+  const postsCount = Array.isArray(doc.posts) ? doc.posts.length : 0;
+  const likes = doc.likes || 0;
+  const sentGifts = doc.sentGiftsCount || 0;
+  const bonusXp = doc.bonusXp || 0;
+
+  const xp =
+    bonusXp +
+    likes * 15 +
+    sentGifts * 20 +
+    totalReceivedGifts * 10 +
+    postsCount * 15 +
+    (doc.isVerified ? 100 : 0);
+
+  let level = 1;
+  for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
+    if (xp >= LEVEL_THRESHOLDS[i]) level = i + 1;
+  }
+
+  const currentLevelXp = LEVEL_THRESHOLDS[level - 1] || 0;
+  const nextLevelXp = level < LEVEL_THRESHOLDS.length ? LEVEL_THRESHOLDS[level] : currentLevelXp;
+  const progressPct =
+    level >= LEVEL_THRESHOLDS.length
+      ? 100
+      : Math.min(100, Math.max(0, Math.round(((xp - currentLevelXp) / Math.max(1, nextLevelXp - currentLevelXp)) * 100)));
+
+  const maxStreak = Math.max(
+    (doc.wallet && doc.wallet.maxStreak) || 0,
+    (doc.wallet && doc.wallet.streak) || 0
+  );
+
+  // Badges earned naturally from positive behavior (reportCount stays private on server)
+  const badges = [];
+  if (likes >= 10) badges.push('friendly');
+  if (sentGifts >= 3) badges.push('generous');
+  if (Boolean(doc.isVerified) && (doc.reportCount || 0) === 0) badges.push('trusted');
+  if (postsCount >= 3) badges.push('storyteller');
+  if (maxStreak >= 7) badges.push('dedicated');
+  if (totalReceivedGifts >= 10) badges.push('beloved');
+
+  return { xp, level, currentLevelXp, nextLevelXp, progressPct, badges };
+}
+
 function toPublicProfile(doc) {
   if (!doc) return null;
   return {
@@ -360,7 +426,7 @@ function toPublicProfile(doc) {
     username: doc.username || '',
     profileCompleted: Boolean(doc.profileCompleted),
     isVerified: Boolean(doc.isVerified),
-      verificationStatus: doc.verificationStatus || (doc.isVerified ? 'verified' : 'none'),
+    verificationStatus: doc.verificationStatus || (doc.isVerified ? 'verified' : 'none'),
     name: doc.name || doc.username || 'User',
     age: doc.age || 20,
     province: doc.province || 'kabul',
@@ -371,6 +437,7 @@ function toPublicProfile(doc) {
     avatar: doc.avatar || '',
     likes: doc.likes || 0,
     receivedGifts: sanitizeGifts(doc.receivedGifts),
+    gamification: computeGamification(doc),
     posts: Array.isArray(doc.posts)
       ? doc.posts.map((p) => ({
           id: p.id,
@@ -1139,7 +1206,7 @@ async function hydrateUserSession(socket, uid) {
         blockedUids: { $ne: user.uid },
         isBanned: { $ne: true }
       })
-        .select('uid username profileCompleted isVerified name age province job mood bio tags avatar likes receivedGifts posts')
+        .select('uid username profileCompleted isVerified name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
         .lean();
 
       savedContacts = contactDocs
@@ -1152,7 +1219,9 @@ async function hydrateUserSession(socket, uid) {
       profile: user.profile,
       wallet: {
         inventory: sanitizeWalletInventory(doc.wallet && doc.wallet.inventory),
-        lastDailyClaim: (doc.wallet && doc.wallet.lastDailyClaim) || 0
+        lastDailyClaim: (doc.wallet && doc.wallet.lastDailyClaim) || 0,
+        streak: (doc.wallet && doc.wallet.streak) || 0,
+        maxStreak: (doc.wallet && doc.wallet.maxStreak) || 0
       },
       savedContacts,
       blockedUids: Array.from(user.blockedUids)
@@ -1331,7 +1400,9 @@ io.on('connection', (socket) => {
         profile: user.profile,
         wallet: {
           inventory: sanitizeWalletInventory(doc.wallet && doc.wallet.inventory),
-          lastDailyClaim: (doc.wallet && doc.wallet.lastDailyClaim) || 0
+          lastDailyClaim: (doc.wallet && doc.wallet.lastDailyClaim) || 0,
+          streak: (doc.wallet && doc.wallet.streak) || 0,
+          maxStreak: (doc.wallet && doc.wallet.maxStreak) || 0
         }
       });
     } catch (err) {
@@ -1378,7 +1449,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('request_verification', async (data = {}) => {
+socket.on('request_verification', async (data = {}) => {
     const user = users.get(socket.id);
     if (!user || !user.profile || !user.profile.profileCompleted || !isDbReady()) return;
     if (user.profile.isVerified || user.profile.verificationStatus === 'pending') return;
@@ -1418,7 +1489,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('create_post', async (data = {}) => {
+socket.on('create_post', async (data = {}) => {
     const user = users.get(socket.id);
     if (!user || !user.profile) return;
     if ((user.profile.posts || []).length >= 6) return;
@@ -1445,11 +1516,14 @@ io.on('connection', (socket) => {
           { $push: { posts: { $each: [newPost], $position: 0, $slice: 6 } } },
           { returnDocument: 'after' }
         ).lean();
-        if (doc) user.profile.posts = toPublicProfile(doc).posts;
+        if (doc) user.profile = toPublicProfile(doc);
       } else {
         user.profile.posts = [newPost, ...(user.profile.posts || [])].slice(0, 6);
       }
-      socket.emit('post_created', { posts: user.profile.posts });
+      socket.emit('post_created', {
+        posts: user.profile.posts,
+        gamification: user.profile.gamification
+      });
     } catch (err) {
       console.error('create_post DB error:', err.message);
     }
@@ -1468,11 +1542,14 @@ io.on('connection', (socket) => {
           { $pull: { posts: { id: postId } } },
           { returnDocument: 'after' }
         ).lean();
-        if (doc) user.profile.posts = toPublicProfile(doc).posts;
+        if (doc) user.profile = toPublicProfile(doc);
       } else {
         user.profile.posts = (user.profile.posts || []).filter((p) => p.id !== postId);
       }
-      socket.emit('post_deleted', { posts: user.profile.posts });
+      socket.emit('post_deleted', {
+        posts: user.profile.posts,
+        gamification: user.profile.gamification
+      });
     } catch (err) {
       console.error('delete_post DB error:', err.message);
     }
@@ -1483,8 +1560,30 @@ io.on('connection', (socket) => {
     if (!user || !user.profile || !isDbReady()) return;
 
     try {
+      const existing = await User.findOne({ uid }).select('wallet').lean();
+      if (!existing) return;
+
       const now = Date.now();
-      const cutoff = now - 24 * 60 * 60 * 1000;
+      const dayMs = 24 * 60 * 60 * 1000;
+      const lastClaim = (existing.wallet && existing.wallet.lastDailyClaim) || 0;
+      const cutoff = now - dayMs;
+
+      if (lastClaim > cutoff) {
+        socket.emit('daily_gift_error', { code: 'COOLDOWN' });
+        return;
+      }
+
+      const currentStreak = (existing.wallet && existing.wallet.streak) || 0;
+      const missedWindow = lastClaim > 0 && (now - lastClaim) >= 2 * dayMs;
+      const nextStreak = missedWindow ? 1 : (currentStreak >= 7 ? 1 : currentStreak + 1);
+      const nextMaxStreak = Math.max((existing.wallet && existing.wallet.maxStreak) || 0, nextStreak);
+      const reward = DAILY_STREAK_REWARDS[nextStreak - 1];
+
+      const incOps = { bonusXp: reward.xp };
+      Object.keys(reward.gifts).forEach((gKey) => {
+        incOps[`wallet.inventory.${gKey}`] = reward.gifts[gKey];
+      });
+
       const updated = await User.findOneAndUpdate(
         {
           uid,
@@ -1494,14 +1593,12 @@ io.on('connection', (socket) => {
           ]
         },
         {
-          $inc: {
-            'wallet.inventory.flower': 2,
-            'wallet.inventory.coffee': 2,
-            'wallet.inventory.gem': 1,
-            'wallet.inventory.star': 1,
-            'wallet.inventory.crown': 1
-          },
-          $set: { 'wallet.lastDailyClaim': now }
+          $inc: incOps,
+          $set: {
+            'wallet.lastDailyClaim': now,
+            'wallet.streak': nextStreak,
+            'wallet.maxStreak': nextMaxStreak
+          }
         },
         { returnDocument: 'after' }
       ).lean();
@@ -1511,18 +1608,24 @@ io.on('connection', (socket) => {
         return;
       }
 
+      user.profile = toPublicProfile(updated);
+
       socket.emit('wallet_updated', {
         wallet: {
           inventory: sanitizeWalletInventory(updated.wallet && updated.wallet.inventory),
-          lastDailyClaim: updated.wallet.lastDailyClaim
+          lastDailyClaim: updated.wallet.lastDailyClaim,
+          streak: updated.wallet.streak || 0,
+          maxStreak: updated.wallet.maxStreak || 0
         },
-        claimed: true
+        gamification: user.profile.gamification,
+        claimed: true,
+        streakDay: nextStreak,
+        reward
       });
     } catch (err) {
       console.error('claim_daily_gift DB error:', err.message);
     }
   });
-
   socket.on('find_match', (data = {}) => {
     const user = users.get(socket.id);
     if (!user || !user.profile || !user.profile.profileCompleted) {
@@ -1861,16 +1964,20 @@ io.on('connection', (socket) => {
           { uid: partner.uid },
           { $inc: { likes: 1 } },
           { returnDocument: 'after' }
-        ).select('likes').lean();
-        if (doc) partner.profile.likes = doc.likes;
+        ).lean();
+        if (doc) partner.profile = toPublicProfile(doc);
       } catch (err) {
         console.error('like_partner DB error:', err.message);
       }
     }
 
-    socket.emit('like_confirmed', { partnerLikes: partner.profile.likes });
+    socket.emit('like_confirmed', {
+      partnerLikes: partner.profile.likes,
+      partnerGamification: partner.profile.gamification
+    });
     io.to(partner.id).emit('profile_liked', {
       totalLikes: partner.profile.likes,
+      gamification: partner.profile.gamification,
       fromName: user.profile ? user.profile.name : ''
     });
     pushNotification(partner.uid, { type: 'like', fromName: user.profile ? user.profile.name : '' });
@@ -1922,48 +2029,55 @@ io.on('connection', (socket) => {
     if (!partner || !partner.profile) return;
 
     try {
-      if (isDbReady()) {
+        if (isDbReady()) {
         const invPath = `wallet.inventory.${giftId}`;
         const senderUpdated = await User.findOneAndUpdate(
           { uid, [invPath]: { $gte: 1 } },
-          { $inc: { [invPath]: -1 } },
+          { $inc: { [invPath]: -1, sentGiftsCount: 1 } },
           { returnDocument: 'after' }
-        ).select('wallet').lean();
+        ).lean();
 
         if (!senderUpdated) {
           socket.emit('gift_error', { code: 'OUT_OF_STOCK' });
           return;
         }
 
+        user.profile = toPublicProfile(senderUpdated);
+
         const giftPath = `receivedGifts.${giftId}`;
         const partnerUpdated = await User.findOneAndUpdate(
           { uid: partner.uid },
           { $inc: { [giftPath]: 1 } },
           { returnDocument: 'after' }
-        ).select('receivedGifts').lean();
+        ).lean();
 
-        if (partnerUpdated && partnerUpdated.receivedGifts) {
-          partner.profile.receivedGifts = sanitizeGifts(partnerUpdated.receivedGifts);
+        if (partnerUpdated) {
+          partner.profile = toPublicProfile(partnerUpdated);
         }
 
         socket.emit('wallet_updated', {
           wallet: {
             inventory: sanitizeWalletInventory(senderUpdated.wallet && senderUpdated.wallet.inventory),
-            lastDailyClaim: (senderUpdated.wallet && senderUpdated.wallet.lastDailyClaim) || 0
+            lastDailyClaim: (senderUpdated.wallet && senderUpdated.wallet.lastDailyClaim) || 0,
+            streak: (senderUpdated.wallet && senderUpdated.wallet.streak) || 0,
+            maxStreak: (senderUpdated.wallet && senderUpdated.wallet.maxStreak) || 0
           },
+          gamification: user.profile.gamification,
           claimed: false
         });
       }
 
       socket.emit('gift_sent', {
         giftId,
-        partnerGifts: partner.profile.receivedGifts
+        partnerGifts: partner.profile.receivedGifts,
+        partnerGamification: partner.profile.gamification
       });
 
       io.to(partner.id).emit('receive_gift', {
         giftId,
         fromName: user.profile ? user.profile.name : '',
-        totalGifts: partner.profile.receivedGifts
+        totalGifts: partner.profile.receivedGifts,
+        gamification: partner.profile.gamification
       });
       pushNotification(partner.uid, {
       type: 'gift',
@@ -2029,7 +2143,7 @@ io.on('connection', (socket) => {
           blockedUids: { $ne: uid },
           isBanned: { $ne: true }
         })
-          .select('uid username profileCompleted isVerified name age province job mood bio tags avatar likes receivedGifts posts')
+          .select('uid username profileCompleted isVerified name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
           .lean();
 
         docs.forEach((d) => dbProfiles.set(d.uid, toPublicProfile(d)));
