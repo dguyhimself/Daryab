@@ -21,6 +21,21 @@ const io = new Server(server, {
 });
 
 const PORT = process.env.PORT || 3000;
+
+function getRtcIceServers() {
+  const list = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ];
+  if (process.env.TURN_URL) {
+    list.push({
+      urls: process.env.TURN_URL,
+      username: process.env.TURN_USERNAME || '',
+      credential: process.env.TURN_PASSWORD || ''
+    });
+  }
+  return list;
+}
 const MONGODB_URI = process.env.MONGODB_URI || '';
 const AUTH_SECRET = crypto
   .createHash('sha256')
@@ -76,6 +91,7 @@ const userSchema = new mongoose.Schema({
   province: { type: String, default: 'kabul', maxlength: 40 },
   job: { type: String, default: 'other', maxlength: 40 },
   mood: { type: String, default: 'chatting', maxlength: 40 },
+  allowCalls: { type: Boolean, default: true },
   bio: { type: String, default: '', maxlength: 250 },
   tags: { type: [String], default: [] },
   avatar: { type: String, default: '' },
@@ -432,6 +448,8 @@ function toPublicProfile(doc) {
     province: doc.province || 'kabul',
     job: doc.job || 'other',
     mood: doc.mood || 'chatting',
+    allowCalls: doc.allowCalls !== false,
+    allowCalls: { type: Boolean, default: true },
     bio: doc.bio || '',
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     avatar: doc.avatar || '',
@@ -1058,6 +1076,7 @@ function disconnectPair(socketId, reason = 'left') {
   user.likedPostIds.clear();
   user.recentMessages = [];
   user.activeGame = null;
+  user.activeCall = null;
   user.unopenedViewOnceIds.clear();
 
   if (partner) {
@@ -1067,6 +1086,7 @@ function disconnectPair(socketId, reason = 'left') {
     partner.likedPostIds.clear();
     partner.recentMessages = [];
     partner.activeGame = null;
+    partner.activeCall = null;
     partner.unopenedViewOnceIds.clear();
     io.to(partnerId).emit('partner_disconnected', { reason });
   }
@@ -1206,7 +1226,7 @@ async function hydrateUserSession(socket, uid) {
         blockedUids: { $ne: user.uid },
         isBanned: { $ne: true }
       })
-        .select('uid username profileCompleted isVerified name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
+        .select('uid username profileCompleted isVerified allowCalls name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
         .lean();
 
       savedContacts = contactDocs
@@ -1215,6 +1235,7 @@ async function hydrateUserSession(socket, uid) {
     }
 
     socket.emit('profile_synced', {
+      rtcIceServers: getRtcIceServers(),
       notifications: Array.isArray(doc.notifications) ? doc.notifications : [],
       profile: user.profile,
       wallet: {
@@ -1329,6 +1350,9 @@ io.on('connection', (socket) => {
     lastSearchAt: 0,
     activeGame: null,
     lastGameAt: 0,
+    activeCall: null,
+    lastCallAt: 0,
+    callCooldownUntil: 0,
     unopenedViewOnceIds: new Set(),
   });
 
@@ -2301,6 +2325,143 @@ socket.on('create_post', async (data = {}) => {
         console.error('unblock_all DB error:', err.message);
       }
     }
+  });
+
+  socket.on('set_allow_calls', async (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.profile) return;
+    const allow = Boolean(data && data.allowCalls);
+
+    user.profile.allowCalls = allow;
+    if (isDbReady()) {
+      try {
+        await User.updateOne({ uid }, { $set: { allowCalls: allow } });
+      } catch (err) {
+        console.error('set_allow_calls DB error:', err.message);
+      }
+    }
+
+    socket.emit('allow_calls_updated', { allowCalls: allow });
+    if (user.partnerId) {
+      io.to(user.partnerId).emit('partner_calls_pref_updated', { allowCalls: allow });
+    }
+  });
+
+  socket.on('call_invite', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId) return;
+    const partner = users.get(user.partnerId);
+    if (!partner || !partner.profile) return;
+
+    if (partner.profile.allowCalls === false) {
+      socket.emit('call_error', { code: 'CALLS_DISABLED' });
+      return;
+    }
+
+    const now = Date.now();
+    if (now < (user.callCooldownUntil || 0) || now - (user.lastCallAt || 0) < 5000) {
+      socket.emit('call_error', { code: 'RATE_LIMITED' });
+      return;
+    }
+
+    if (user.activeCall || partner.activeCall) {
+      socket.emit('call_error', { code: 'BUSY' });
+      return;
+    }
+
+    user.lastCallAt = now;
+    const mode = data.mode === 'audio' ? 'audio' : 'video';
+    const callId = 'c_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+
+    const callObj = {
+      id: callId,
+      callerSid: socket.id,
+      calleeSid: partner.id,
+      mode,
+      status: 'ringing'
+    };
+
+    user.activeCall = callObj;
+    partner.activeCall = callObj;
+
+    socket.emit('call_outgoing', { callId, mode });
+    io.to(partner.id).emit('call_incoming', {
+      callId,
+      mode,
+      fromProfile: user.profile
+    });
+  });
+
+  socket.on('call_response', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !user.activeCall) return;
+    const partner = users.get(user.partnerId);
+    if (!partner) return;
+
+    const call = user.activeCall;
+    if (data.callId !== call.id || call.calleeSid !== socket.id || call.status !== 'ringing') return;
+
+    if (!data.accept) {
+      const reason = data.reason === 'busy' ? 'busy' : 'declined';
+      user.activeCall = null;
+      partner.activeCall = null;
+      partner.callCooldownUntil = Date.now() + 12000;
+      io.to(partner.id).emit('call_declined', { callId: call.id, reason });
+      return;
+    }
+
+    call.status = 'active';
+    io.to(partner.id).emit('call_accepted', { callId: call.id, mode: call.mode });
+  });
+
+  socket.on('call_end', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.activeCall) return;
+    if (data && data.callId && data.callId !== user.activeCall.id) return;
+
+    const cid = user.activeCall.id;
+    user.activeCall = null;
+
+    if (user.partnerId) {
+      const partner = users.get(user.partnerId);
+      if (partner) {
+        partner.activeCall = null;
+        io.to(partner.id).emit('call_ended', {
+          callId: cid,
+          reason: sanitizeText(String((data && data.reason) || 'ended'), 30)
+        });
+      }
+    }
+  });
+
+  socket.on('webrtc_offer', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !user.activeCall || !data.sdp) return;
+    if (data.callId !== user.activeCall.id) return;
+    io.to(user.partnerId).emit('webrtc_offer', { callId: data.callId, sdp: data.sdp });
+  });
+
+  socket.on('webrtc_answer', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !user.activeCall || !data.sdp) return;
+    if (data.callId !== user.activeCall.id) return;
+    io.to(user.partnerId).emit('webrtc_answer', { callId: data.callId, sdp: data.sdp });
+  });
+
+  socket.on('webrtc_ice', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !user.activeCall || !data.candidate) return;
+    if (data.callId !== user.activeCall.id) return;
+    io.to(user.partnerId).emit('webrtc_ice', { callId: data.callId, candidate: data.candidate });
+  });
+
+  socket.on('call_media_state', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !user.activeCall) return;
+    io.to(user.partnerId).emit('call_media_state', {
+      micMuted: Boolean(data && data.micMuted),
+      camOff: Boolean(data && data.camOff)
+    });
   });
 
   socket.on('leave_chat', () => {
