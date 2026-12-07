@@ -449,7 +449,6 @@ function toPublicProfile(doc) {
     job: doc.job || 'other',
     mood: doc.mood || 'chatting',
     allowCalls: doc.allowCalls !== false,
-    allowCalls: { type: Boolean, default: true },
     bio: doc.bio || '',
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     avatar: doc.avatar || '',
