@@ -991,6 +991,7 @@ function disconnectPair(socketId, reason = 'left') {
   user.likedPostIds.clear();
   user.recentMessages = [];
   user.activeGame = null;
+  user.unopenedViewOnceIds.clear();
 
   if (partner) {
     partner.lastPartnerId = socketId;
@@ -999,6 +1000,7 @@ function disconnectPair(socketId, reason = 'left') {
     partner.likedPostIds.clear();
     partner.recentMessages = [];
     partner.activeGame = null;
+    partner.unopenedViewOnceIds.clear();
     io.to(partnerId).emit('partner_disconnected', { reason });
   }
 }
@@ -1051,11 +1053,13 @@ function startPairChat(userA, userB, isDirect = false) {
   userA.likedInCurrentChat = false;
   userA.likedPostIds.clear();
   userA.recentMessages = [];
+  userA.unopenedViewOnceIds.clear();
 
   userB.partnerId = userA.id;
   userB.likedInCurrentChat = false;
   userB.likedPostIds.clear();
   userB.recentMessages = [];
+  userB.unopenedViewOnceIds.clear();
 
   io.to(userA.id).emit('match_found', {
     partner: userB.profile,
@@ -1255,7 +1259,8 @@ io.on('connection', (socket) => {
     recentMessages: [],
     lastSearchAt: 0,
     activeGame: null,
-    lastGameAt: 0
+    lastGameAt: 0,
+    unopenedViewOnceIds: new Set(),
   });
 
   broadcastOnlineCount();
@@ -1607,10 +1612,15 @@ io.on('connection', (socket) => {
       id: sanitizeText(String(payload.id || Date.now()), 60),
       type,
       content,
+      viewOnce: type === 'image' ? Boolean(payload.viewOnce) : false,
       duration: type === 'audio' ? clampInt(payload.duration, 0, 120, 0) : 0,
       replyTo,
       timestamp: Date.now()
     };
+
+    if (messagePacket.viewOnce) {
+      partner.unopenedViewOnceIds.add(messagePacket.id);
+    }
 
     // Keep lightweight 8-line text snippet in RAM only (saved only if a Report is filed)
     const snippetEntry = {
@@ -1634,6 +1644,15 @@ io.on('connection', (socket) => {
     const messageId = sanitizeText(String(data.messageId || ''), 60);
     if (!messageId) return;
     io.to(user.partnerId).emit('partner_seen', { messageId });
+  });
+  socket.on('view_once_opened', (data) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !data || typeof data !== 'object') return;
+    const messageId = sanitizeText(String(data.messageId || ''), 60);
+    if (!messageId || !user.unopenedViewOnceIds.has(messageId)) return;
+
+    user.unopenedViewOnceIds.delete(messageId);
+    io.to(user.partnerId).emit('partner_viewed_once', { messageId });
   });
 
   socket.on('delete_message', (data) => {
