@@ -55,6 +55,15 @@ const postSchema = new mongoose.Schema({
   createdAt: { type: Number, default: Date.now }
 }, { _id: false });
 
+const notificationSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  type: { type: String, required: true },
+  fromName: { type: String, default: '' },
+  meta: { type: String, default: '' },
+  read: { type: Boolean, default: false },
+  createdAt: { type: Number, default: Date.now }
+}, { _id: false });
+
 const userSchema = new mongoose.Schema({
   uid: { type: String, required: true, unique: true, index: true },
   username: { type: String, maxlength: 24 },
@@ -91,6 +100,7 @@ const userSchema = new mongoose.Schema({
   posts: { type: [postSchema], default: [] },
   savedUids: { type: [String], default: [] },
   blockedUids: { type: [String], default: [] },
+  notifications: { type: [notificationSchema], default: [] },
   isVerified: { type: Boolean, default: false, index: true },
   verificationStatus: {
     type: String,
@@ -385,6 +395,33 @@ function sanitizeFilters(data) {
     minAge,
     maxAge
   };
+}
+
+async function pushNotification(targetUid, { type, fromName = '', meta = '' }) {
+  if (!targetUid || !isDbReady()) return null;
+  const item = {
+    id: 'n_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    type: sanitizeText(String(type), 30),
+    fromName: sanitizeText(String(fromName), 40),
+    meta: sanitizeText(String(meta), 60),
+    read: false,
+    createdAt: Date.now()
+  };
+
+  try {
+    await User.updateOne(
+      { uid: targetUid },
+      { $push: { notifications: { $each: [item], $position: 0, $slice: 30 } } }
+    );
+    const activeSid = uidToSocket.get(targetUid);
+    if (activeSid) {
+      io.to(activeSid).emit('new_notification', { notification: item });
+    }
+    return item;
+  } catch (err) {
+    console.error('pushNotification error:', err.message);
+    return null;
+  }
 }
 
 // ==================== USER AUTH HTTP ROUTES ====================
@@ -697,7 +734,7 @@ app.get('/api/admin/users', requireAdmin, async (req, res) => {
   try {
     const [docs, total] = await Promise.all([
       User.find(query)
-        .select('-passwordHash -wallet')
+        .select('-passwordHash -wallet -notifications')
         .sort(sortOrder)
         .skip((page - 1) * limit)
         .limit(limit)
@@ -877,6 +914,12 @@ app.post('/api/admin/users/:uid/verify', requireAdmin, async (req, res) => {
 
     if (!doc) return res.status(404).json({ code: 'USER_NOT_FOUND' });
 
+    if (action === 'approve') {
+      await pushNotification(targetUid, { type: 'verify_approved' });
+    } else if (action === 'reject') {
+      await pushNotification(targetUid, { type: 'verify_rejected' });
+    }
+
     const activeSid = uidToSocket.get(targetUid);
     if (activeSid) {
       const liveUser = users.get(activeSid);
@@ -947,6 +990,7 @@ function disconnectPair(socketId, reason = 'left') {
   user.likedInCurrentChat = false;
   user.likedPostIds.clear();
   user.recentMessages = [];
+  user.activeGame = null;
 
   if (partner) {
     partner.lastPartnerId = socketId;
@@ -954,6 +998,7 @@ function disconnectPair(socketId, reason = 'left') {
     partner.likedInCurrentChat = false;
     partner.likedPostIds.clear();
     partner.recentMessages = [];
+    partner.activeGame = null;
     io.to(partnerId).emit('partner_disconnected', { reason });
   }
 }
@@ -1099,6 +1144,7 @@ async function hydrateUserSession(socket, uid) {
     }
 
     socket.emit('profile_synced', {
+      notifications: Array.isArray(doc.notifications) ? doc.notifications : [],
       profile: user.profile,
       wallet: {
         inventory: sanitizeWalletInventory(doc.wallet && doc.wallet.inventory),
@@ -1124,6 +1170,67 @@ io.use((socket, next) => {
 });
 
 // ==================== SOCKET HANDLERS ====================
+
+const TTT_WIN_LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6]
+];
+const WYR_TOTAL = 16;
+
+function buildGamePayload(game, viewerUid, partnerUid) {
+  if (!game) return null;
+  if (game.type === 'rps') {
+    const done = game.status === 'done';
+    return {
+      id: game.id,
+      type: 'rps',
+      round: game.round,
+      status: game.status,
+      myMove: game.moves[viewerUid] || '',
+      partnerMoved: Boolean(game.moves[partnerUid]),
+      partnerMove: done ? (game.moves[partnerUid] || '') : '',
+      winnerUid: game.winnerUid,
+      myScore: game.scores[viewerUid] || 0,
+      partnerScore: game.scores[partnerUid] || 0
+    };
+  }
+  if (game.type === 'ttt') {
+    return {
+      id: game.id,
+      type: 'ttt',
+      status: game.status,
+      board: game.board,
+      myMark: viewerUid === game.xUid ? 'X' : 'O',
+      isMyTurn: game.status === 'playing' && game.turnUid === viewerUid,
+      winLine: game.winLine,
+      winnerUid: game.winnerUid
+    };
+  }
+  if (game.type === 'wyr') {
+    const done = game.status === 'done';
+    return {
+      id: game.id,
+      type: 'wyr',
+      qIndex: game.qIndex,
+      status: game.status,
+      myVote: game.votes[viewerUid] || '',
+      partnerVoted: Boolean(game.votes[partnerUid]),
+      partnerVote: done ? (game.votes[partnerUid] || '') : ''
+    };
+  }
+  return null;
+}
+
+function emitGameUpdate(userA, userB, game) {
+  if (!userA || !userB || !game) return;
+  io.to(userA.id).emit('game_update', {
+    game: buildGamePayload(game, userA.uid, userB.uid)
+  });
+  io.to(userB.id).emit('game_update', {
+    game: buildGamePayload(game, userB.uid, userA.uid)
+  });
+}
 io.on('connection', (socket) => {
   const uid = socket.authUid;
 
@@ -1146,7 +1253,9 @@ io.on('connection', (socket) => {
     blockedUids: new Set(),
     msgTimestamps: [],
     recentMessages: [],
-    lastSearchAt: 0
+    lastSearchAt: 0,
+    activeGame: null,
+    lastGameAt: 0
   });
 
   broadcastOnlineCount();
@@ -1154,6 +1263,34 @@ io.on('connection', (socket) => {
 
   socket.on('register_profile', () => {
     hydrateUserSession(socket, uid);
+  });
+
+  socket.on('mark_notifications_read', async (data = {}) => {
+    if (!isDbReady()) return;
+    try {
+      if (data && data.id) {
+        await User.updateOne(
+          { uid, 'notifications.id': sanitizeText(String(data.id), 50) },
+          { $set: { 'notifications.$.read': true } }
+        );
+      } else {
+        await User.updateOne(
+          { uid },
+          { $set: { 'notifications.$[].read': true } }
+        );
+      }
+    } catch (err) {
+      console.error('mark_notifications_read error:', err.message);
+    }
+  });
+
+  socket.on('clear_notifications', async () => {
+    if (!isDbReady()) return;
+    try {
+      await User.updateOne({ uid }, { $set: { notifications: [] } });
+    } catch (err) {
+      console.error('clear_notifications error:', err.message);
+    }
   });
 
   socket.on('complete_onboarding', async (raw) => {
@@ -1530,6 +1667,164 @@ io.on('connection', (socket) => {
     if (!messageId || !emoji) return;
     io.to(user.partnerId).emit('partner_reaction', { messageId, emoji });
   });
+  socket.on('start_game', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId) return;
+    const partner = users.get(user.partnerId);
+    if (!partner) return;
+
+    const now = Date.now();
+    if (now - user.lastGameAt < 1000) return;
+    user.lastGameAt = now;
+
+    const type = ['rps', 'ttt', 'wyr'].includes(data.type) ? data.type : 'rps';
+    const gameId = 'g_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    let game = null;
+
+    if (type === 'rps') {
+      game = {
+        id: gameId,
+        type: 'rps',
+        p1: user.uid,
+        p2: partner.uid,
+        round: 1,
+        moves: {},
+        scores: { [user.uid]: 0, [partner.uid]: 0 },
+        status: 'playing',
+        winnerUid: null
+      };
+    } else if (type === 'ttt') {
+      game = {
+        id: gameId,
+        type: 'ttt',
+        p1: user.uid,
+        p2: partner.uid,
+        xUid: user.uid,
+        oUid: partner.uid,
+        turnUid: user.uid,
+        board: Array(9).fill(''),
+        winLine: null,
+        status: 'playing',
+        winnerUid: null
+      };
+    } else {
+      const prevQ = user.activeGame && user.activeGame.type === 'wyr' ? user.activeGame.qIndex : -1;
+      let qIndex = Math.floor(Math.random() * WYR_TOTAL);
+      if (qIndex === prevQ) qIndex = (qIndex + 1) % WYR_TOTAL;
+      game = {
+        id: gameId,
+        type: 'wyr',
+        p1: user.uid,
+        p2: partner.uid,
+        qIndex,
+        votes: {},
+        status: 'playing'
+      };
+    }
+
+    user.activeGame = game;
+    partner.activeGame = game;
+    emitGameUpdate(user, partner, game);
+  });
+
+  socket.on('game_action', (data = {}) => {
+    const user = users.get(socket.id);
+    if (!user || !user.partnerId || !user.activeGame) return;
+    const partner = users.get(user.partnerId);
+    if (!partner) return;
+
+    const game = user.activeGame;
+    if (data.gameId !== game.id) return;
+
+    if (game.type === 'rps') {
+      if (data.action === 'pick' && game.status === 'playing') {
+        if (!['rock', 'paper', 'scissors'].includes(data.value)) return;
+        if (game.moves[user.uid]) return;
+        game.moves[user.uid] = data.value;
+
+        const m1 = game.moves[game.p1];
+        const m2 = game.moves[game.p2];
+        if (m1 && m2) {
+          game.status = 'done';
+          if (m1 === m2) {
+            game.winnerUid = 'draw';
+          } else if (
+            (m1 === 'rock' && m2 === 'scissors') ||
+            (m1 === 'paper' && m2 === 'rock') ||
+            (m1 === 'scissors' && m2 === 'paper')
+          ) {
+            game.winnerUid = game.p1;
+            game.scores[game.p1] = (game.scores[game.p1] || 0) + 1;
+          } else {
+            game.winnerUid = game.p2;
+            game.scores[game.p2] = (game.scores[game.p2] || 0) + 1;
+          }
+        }
+        emitGameUpdate(user, partner, game);
+      } else if (data.action === 'rematch' && game.status === 'done') {
+        game.moves = {};
+        game.status = 'playing';
+        game.winnerUid = null;
+        game.round += 1;
+        emitGameUpdate(user, partner, game);
+      }
+    } else if (game.type === 'ttt') {
+      if (data.action === 'cell' && game.status === 'playing') {
+        if (game.turnUid !== user.uid) return;
+        const idx = parseInt(data.value, 10);
+        if (isNaN(idx) || idx < 0 || idx > 8 || game.board[idx] !== '') return;
+
+        const mark = user.uid === game.xUid ? 'X' : 'O';
+        game.board[idx] = mark;
+
+        let wonLine = null;
+        for (let i = 0; i < TTT_WIN_LINES.length; i++) {
+          const [a, b, c] = TTT_WIN_LINES[i];
+          if (game.board[a] && game.board[a] === game.board[b] && game.board[a] === game.board[c]) {
+            wonLine = TTT_WIN_LINES[i];
+            break;
+          }
+        }
+
+        if (wonLine) {
+          game.status = 'done';
+          game.winLine = wonLine;
+          game.winnerUid = user.uid;
+        } else if (game.board.every(Boolean)) {
+          game.status = 'done';
+          game.winnerUid = 'draw';
+        } else {
+          game.turnUid = partner.uid;
+        }
+        emitGameUpdate(user, partner, game);
+      } else if (data.action === 'rematch' && game.status === 'done') {
+        const prevX = game.xUid;
+        game.xUid = game.oUid;
+        game.oUid = prevX;
+        game.turnUid = game.xUid;
+        game.board = Array(9).fill('');
+        game.winLine = null;
+        game.winnerUid = null;
+        game.status = 'playing';
+        emitGameUpdate(user, partner, game);
+      }
+    } else if (game.type === 'wyr') {
+      if (data.action === 'vote' && game.status === 'playing') {
+        if (!['a', 'b'].includes(data.value)) return;
+        if (game.votes[user.uid]) return;
+        game.votes[user.uid] = data.value;
+        if (game.votes[game.p1] && game.votes[game.p2]) {
+          game.status = 'done';
+        }
+        emitGameUpdate(user, partner, game);
+      } else if (data.action === 'rematch' && game.status === 'done') {
+        game.qIndex = (game.qIndex + 1 + Math.floor(Math.random() * (WYR_TOTAL - 1))) % WYR_TOTAL;
+        game.votes = {};
+        game.status = 'playing';
+        emitGameUpdate(user, partner, game);
+      }
+    }
+  });
 
   socket.on('like_partner', async () => {
     const user = users.get(socket.id);
@@ -1559,6 +1854,7 @@ io.on('connection', (socket) => {
       totalLikes: partner.profile.likes,
       fromName: user.profile ? user.profile.name : ''
     });
+    pushNotification(partner.uid, { type: 'like', fromName: user.profile ? user.profile.name : '' });
   });
 
   socket.on('like_partner_post', async (data = {}) => {
@@ -1593,6 +1889,7 @@ io.on('connection', (socket) => {
       likes: post.likes,
       fromName: user.profile ? user.profile.name : ''
     });
+    pushNotification(partner.uid, { type: 'post_like', fromName: user.profile ? user.profile.name : '' });
   });
 
   socket.on('send_gift', async (data = {}) => {
@@ -1649,6 +1946,11 @@ io.on('connection', (socket) => {
         fromName: user.profile ? user.profile.name : '',
         totalGifts: partner.profile.receivedGifts
       });
+      pushNotification(partner.uid, {
+      type: 'gift',
+      fromName: user.profile ? user.profile.name : '',
+      meta: giftId
+    });
     } catch (err) {
       console.error('send_gift DB error:', err.message);
     }
@@ -1675,6 +1977,7 @@ io.on('connection', (socket) => {
       fromUid: uid,
       fromName: user.profile ? user.profile.name : ''
     });
+    pushNotification(partner.uid, { type: 'saved', fromName: user.profile ? user.profile.name : '' });
   });
 
   socket.on('remove_saved_contact', async (data = {}) => {
@@ -1774,6 +2077,7 @@ io.on('connection', (socket) => {
       fromUid: uid,
       fromProfile: user.profile
     });
+    pushNotification(targetUid, { type: 'invite', fromName: user.profile ? user.profile.name : '' });
 
     socket.emit('direct_invite_sent', { targetUid });
   });
