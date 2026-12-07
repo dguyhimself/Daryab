@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const http = require('http');
 const path = require('path');
@@ -1398,6 +1400,19 @@ io.on('connection', (socket) => {
     queue.push(socket.id);
 
     socket.emit('searching');
+    attemptMatch(socket.id);
+  });
+
+  socket.on('expand_match_search', () => {
+    const user = users.get(socket.id);
+    if (!user || !user.profile || !user.profile.profileCompleted) return;
+    if (user.partnerId) return;
+
+    user.filters = sanitizeFilters({});
+    if (!user.inQueue) {
+      user.inQueue = true;
+      queue.push(socket.id);
+    }
     attemptMatch(socket.id);
   });
 
