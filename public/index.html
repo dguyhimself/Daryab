@@ -2012,6 +2012,117 @@
       font-size: 24px; flex-shrink: 0;
       box-shadow: var(--shadow-sm);
     }
+    /* ==================== VIEW ONCE PHOTOS & PREVIEW ==================== */
+    .view-once-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 8px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.15s ease, transform 0.14s ease;
+    }
+    .view-once-pill:active:not(.is-opened):not(.is-mine) { transform: scale(0.97); }
+    .view-once-pill.is-mine { cursor: default; }
+    .view-once-pill.is-opened { opacity: 0.62; cursor: default; }
+
+    .vo-badge-1 {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px dashed currentColor;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .view-once-pill.is-opened .vo-badge-1 {
+      border-style: solid;
+      opacity: 0.7;
+    }
+
+    .vo-toggle-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--bg-secondary);
+      border: 1.5px solid transparent;
+      text-align: start;
+      margin: 12px 0 16px;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .vo-toggle-btn.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .vo-switch-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+    .vo-toggle-btn.active .vo-switch-track { background: var(--primary); }
+    .vo-switch-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+    .vo-toggle-btn.active .vo-switch-knob { transform: translateX(20px); }
+
+    .vo-viewer {
+      position: fixed;
+      inset: 0;
+      background: #05070B;
+      z-index: 180;
+      display: flex;
+      flex-direction: column;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .vo-viewer-top {
+      padding: max(14px, env(safe-area-inset-top)) 16px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFFFFF;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent);
+      z-index: 2;
+    }
+    .vo-viewer-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow: hidden;
+    }
+    .vo-viewer-body img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 14px;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
   </style>
 </head>
 <body>
@@ -2935,6 +3046,54 @@
       </div>
     </div>
 
+    <!-- ==================== PHOTO SEND PREVIEW MODAL ==================== -->
+    <div id="photoSendModal" class="overlay hidden" style="z-index: 165;">
+      <div class="modal-card anim-pop" style="max-width:440px;">
+        <h3 style="font-size:18px; font-weight:800; margin-bottom:12px;" data-i18n="photoPreviewTitle">ارسال تصویر</h3>
+        <div style="background:var(--bg-secondary); border-radius:16px; overflow:hidden; display:flex; align-items:center; justify-content:center; max-height:260px;">
+          <img id="photoSendPreviewImg" src="" alt="" style="max-width:100%; max-height:260px; object-fit:contain; display:block;" />
+        </div>
+
+        <button id="toggleViewOnceBtn" type="button" class="vo-toggle-btn">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="vo-badge-1" style="color:var(--primary);">1</span>
+            <div>
+              <div style="font-size:13.5px; font-weight:800;" data-i18n="viewOnceToggleLbl">عکس یک‌بار مشاهده</div>
+              <div style="font-size:11.5px; color:var(--text-muted);" data-i18n="viewOnceToggleSub">پس از باز کردن توسط طرف مقابل، فوراً ناپدید می‌شود</div>
+            </div>
+          </div>
+          <div class="vo-switch-track"><div class="vo-switch-knob"></div></div>
+        </button>
+
+        <div style="display:flex; gap:10px;">
+          <button id="photoCancelBtn" type="button" class="btn btn-secondary" style="flex:1;" data-i18n="btnCancel">انصراف</button>
+          <button id="photoSendConfirmBtn" type="button" class="btn btn-primary" style="flex:1;">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span data-i18n="btnSendPhoto">ارسال تصویر</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SECURE VIEW-ONCE VIEWER ==================== -->
+    <div id="viewOnceViewer" class="vo-viewer hidden" oncontextmenu="return false;">
+      <div class="vo-viewer-top">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span class="vo-badge-1" style="color:#F43F5E;">1</span>
+          <div>
+            <div style="font-size:14.5px; font-weight:800;" data-i18n="viewOnceViewerTitle">تصویر یک‌بار مشاهده</div>
+            <div style="font-size:11.5px; color:#94A3B8;" data-i18n="viewOnceViewerSub">پس از بستن این صفحه، عکس برای همیشه حذف می‌شود</div>
+          </div>
+        </div>
+        <button id="closeViewOnceBtn" type="button" class="btn-icon" style="background:rgba(255,255,255,0.16); color:#fff;">
+          <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="vo-viewer-body">
+        <img id="viewOnceViewerImg" src="" alt="" draggable="false" />
+      </div>
+    </div>
+
     <!-- Lightbox -->
     <div id="lightbox" class="lightbox hidden">
       <button id="closeLightboxBtn" class="lightbox-close">
@@ -3328,6 +3487,16 @@
           wyrDifferent: 'نظرهای متفاوت! 😄',
           wyrYouLabel: 'شما',
           wyrPartnerLabel: 'هم‌صحبت',
+          photoPreviewTitle: 'پیش‌نمایش تصویر',
+          viewOnceToggleLbl: 'عکس یک‌بار مشاهده',
+          viewOnceToggleSub: 'پس از یک بار باز شدن توسط طرف مقابل، ناپدید می‌شود',
+          btnSendPhoto: 'ارسال تصویر',
+          viewOnceLabel: 'عکس یک‌بار مشاهده',
+          viewOnceTapToOpen: 'برای مشاهده بزنید (۱ بار)',
+          viewOnceSentLbl: 'عکس یک‌بار مشاهده',
+          viewOnceOpenedLbl: 'باز شد',
+          viewOnceViewerTitle: 'تصویر یک‌بار مشاهده',
+          viewOnceViewerSub: 'پس از بستن، این تصویر برای همیشه ناپدید می‌شود',
           imageLabel: 'تصویر',
           voiceLabel: 'پیام صوتی',
           replyBtn: 'پاسخ',
@@ -3598,6 +3767,16 @@
           wyrDifferent: 'Different vibes! 😄',
           wyrYouLabel: 'You',
           wyrPartnerLabel: 'Partner',
+          photoPreviewTitle: 'Photo Preview',
+          viewOnceToggleLbl: 'View Once Photo',
+          viewOnceToggleSub: 'Disappears immediately after your partner opens it once',
+          btnSendPhoto: 'Send Photo',
+          viewOnceLabel: 'View-once photo',
+          viewOnceTapToOpen: 'Tap to view photo',
+          viewOnceSentLbl: 'View-once photo',
+          viewOnceOpenedLbl: 'Opened',
+          viewOnceViewerTitle: 'View Once Photo',
+          viewOnceViewerSub: 'This photo disappears forever once closed',
           imageLabel: 'Photo',
           voiceLabel: 'Voice note',
           replyBtn: 'Reply',
@@ -5405,6 +5584,7 @@ function hasActiveAdvFilters() {
         $('recordingBanner').classList.add('hidden');
         $('emojiPicker').classList.add('hidden');
         $('disconnectedBar').classList.remove('hidden');
+        closeViewOnceViewer();
         playSound('disconnect');
       });
 
@@ -5431,6 +5611,18 @@ function hasActiveAdvFilters() {
         if (ticks) {
           ticks.classList.add('seen');
           ticks.innerHTML = '<svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="18 6 7 17 2 12"/><polyline points="22 6 11 17 9 15"/></svg>';
+        }
+      });
+
+      socket.on('partner_viewed_once', function (data) {
+        if (!data || !data.messageId) return;
+        var row = document.querySelector('[data-msg-id="' + data.messageId + '"]');
+        if (!row) return;
+        var pill = row.querySelector('.view-once-pill');
+        if (pill) {
+          pill.classList.add('is-opened');
+          var lbl = pill.querySelector('.vo-label');
+          if (lbl) lbl.textContent = t('viewOnceOpenedLbl');
         }
       });
 
@@ -6074,7 +6266,7 @@ function hasActiveAdvFilters() {
       }
 
       function setReplyTarget(msg, sender) {
-        var prev = msg.type === 'image' ? t('imageLabel') : msg.type === 'audio' ? t('voiceLabel') : msg.content.slice(0, 60);
+        var prev = msg.type === 'image' ? (msg.viewOnce ? t('viewOnceLabel') : t('imageLabel')) : msg.type === 'audio' ? t('voiceLabel') : msg.content.slice(0, 60);
         replyState = { id: msg.id, sender: sender, type: msg.type, preview: prev };
         $('replyBannerText').textContent = prev;
         $('replyBanner').classList.remove('hidden');
@@ -6152,7 +6344,28 @@ function hasActiveAdvFilters() {
           bubble.appendChild(quote);
         }
 
-        if (msg.type === 'image') {
+        if (msg.type === 'image' && msg.viewOnce) {
+          var voPill = document.createElement('div');
+          voPill.className = 'view-once-pill' + (sender === 'me' ? ' is-mine' : '');
+          voPill.innerHTML = '<span class="vo-badge-1">1</span><span class="vo-label"></span>';
+          var voLabel = voPill.querySelector('.vo-label');
+          voLabel.textContent = sender === 'me' ? t('viewOnceSentLbl') : t('viewOnceTapToOpen');
+
+          if (sender === 'partner') {
+            var voOpened = false;
+            voPill.onclick = function () {
+              if (voOpened || !msg.content) return;
+              voOpened = true;
+              var secretSrc = msg.content;
+              msg.content = ''; // Wipe from memory immediately
+              voPill.classList.add('is-opened');
+              voLabel.textContent = t('viewOnceOpenedLbl');
+              openViewOnceViewer(secretSrc);
+              socket.emit('view_once_opened', { messageId: msg.id });
+            };
+          }
+          bubble.appendChild(voPill);
+        } else if (msg.type === 'image') {
           var img = document.createElement('img');
           img.className = 'msg-image';
           img.src = msg.content;
@@ -6298,21 +6511,79 @@ function hasActiveAdvFilters() {
         var file = e.target.files && e.target.files[0];
         if (!file || !chatActive) return;
         compressImageFile(file, 800, 0.78, function (dataUrl) {
-          var msg = {
-            id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-            type: 'image',
-            content: dataUrl,
-            replyTo: replyState,
-            timestamp: Date.now()
-          };
-          appendMessage(msg, 'me');
-          socket.emit('send_message', msg);
-          playSound('send');
-          replyState = null;
-          $('replyBanner').classList.add('hidden');
-          $('chatImageInput').value = '';
+          pendingPhotoDataUrl = dataUrl;
+          pendingPhotoViewOnce = false;
+          $('toggleViewOnceBtn').classList.remove('active');
+          $('photoSendPreviewImg').src = dataUrl;
+          $('photoSendModal').classList.remove('hidden');
         });
       };
+      var pendingPhotoDataUrl = '';
+      var pendingPhotoViewOnce = false;
+
+      function closePhotoSendModal() {
+        pendingPhotoDataUrl = '';
+        pendingPhotoViewOnce = false;
+        $('photoSendPreviewImg').src = '';
+        $('toggleViewOnceBtn').classList.remove('active');
+        $('photoSendModal').classList.add('hidden');
+        $('chatImageInput').value = '';
+      }
+
+      $('toggleViewOnceBtn').onclick = function () {
+        pendingPhotoViewOnce = !pendingPhotoViewOnce;
+        $('toggleViewOnceBtn').classList.toggle('active', pendingPhotoViewOnce);
+      };
+
+      $('photoCancelBtn').onclick = closePhotoSendModal;
+      $('photoSendModal').onclick = function (e) {
+        if (e.target === $('photoSendModal')) closePhotoSendModal();
+      };
+
+      $('photoSendConfirmBtn').onclick = function () {
+        if (!chatActive || !pendingPhotoDataUrl) {
+          closePhotoSendModal();
+          return;
+        }
+        var msg = {
+          id: 'm_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          type: 'image',
+          viewOnce: pendingPhotoViewOnce,
+          content: pendingPhotoDataUrl,
+          replyTo: replyState,
+          timestamp: Date.now()
+        };
+        appendMessage(msg, 'me');
+        socket.emit('send_message', msg);
+        playSound('send');
+        replyState = null;
+        $('replyBanner').classList.add('hidden');
+        closePhotoSendModal();
+      };
+
+      function openViewOnceViewer(dataUrl) {
+        $('viewOnceViewerImg').src = dataUrl;
+        $('viewOnceViewer').classList.remove('hidden');
+      }
+
+      function closeViewOnceViewer() {
+        $('viewOnceViewerImg').src = '';
+        $('viewOnceViewer').classList.add('hidden');
+      }
+
+      $('closeViewOnceBtn').onclick = closeViewOnceViewer;
+      $('viewOnceViewer').onclick = function (e) {
+        if (e.target === $('viewOnceViewer') || e.target === document.querySelector('.vo-viewer-body')) {
+          closeViewOnceViewer();
+        }
+      };
+
+      // Auto-wipe viewer if user switches tabs or minimizes
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden && !$('viewOnceViewer').classList.contains('hidden')) {
+          closeViewOnceViewer();
+        }
+      });
 
       function stopVoiceRecording(cancelOnly) {
         clearInterval(recordingTimerId);
@@ -6530,6 +6801,7 @@ function hasActiveAdvFilters() {
           playSound('disconnect');
         }
         $('chatView').classList.add('hidden');
+        closeViewOnceViewer();
       };
 
       $('chatNextBtn').onclick = function () {
