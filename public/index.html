@@ -4447,6 +4447,25 @@
       var recordingTimerId = null;
       var recordingSeconds = 0;
 
+      var rtcIceServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ];
+      var activeCall = null;
+      var pendingIncomingCall = null;
+      var peerConnection = null;
+      var localStream = null;
+      var remoteStream = null;
+      var pendingIceCandidates = [];
+      var callMicMuted = false;
+      var callCamOff = false;
+      var callFacingMode = 'user';
+      var callRingTimer = null;
+      var callTimeoutTimer = null;
+      var callDurationTimer = null;
+      var callSeconds = 0;
+      var partnerCamIsOff = false;
+
       var socket = io({
         autoConnect: true,
         auth: { token: authToken }
@@ -6264,7 +6283,6 @@ function hasActiveAdvFilters() {
         chatActive = false;
         stopVoiceRecording(true);
         endCallCleanup(false);
-        ndCallCleanup(false);
         $('typingIndicator').classList.add('hidden');
         var reasonMsg = (data && data.reason === 'blocked') ? t('partnerBlockedExit') : t('partnerLeft');
         appendSystemMessage(reasonMsg);
@@ -6562,9 +6580,8 @@ function hasActiveAdvFilters() {
         socket.emit('save_partner');
       }
 
-      function triggerBlockCurrentPartner() {
+        function triggerBlockCurrentPartner() {
         if (!currentPartner) return;
-        ndCallCleanup(true);
         var targetUid = currentPartner.uid;
         openConfirmModal({
           title: t('blockModalTitle'),
