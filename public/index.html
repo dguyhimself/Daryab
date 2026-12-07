@@ -1597,7 +1597,8 @@
       background: var(--bg-secondary);
     }
     /* Organized Chat Header Menu & Unified Composer Pill */
-    .chat-header-wrap { position: relative; }
+    .chat-header-wrap { position: relative; z-index: 50; }
+    .chat-messages { position: relative; z-index: 1; }
 
     .chat-more-menu {
       position: absolute;
@@ -1692,6 +1693,324 @@
       background: transparent;
       border: none;
       box-shadow: none;
+    }
+    /* ==================== NOTIFICATION BELL & PANEL ==================== */
+    .notif-btn { position: relative; }
+
+    .notif-badge {
+      position: absolute;
+      top: -3px;
+      inset-inline-end: -3px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 99px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--surface);
+      box-shadow: 0 3px 8px rgba(225, 29, 72, 0.38);
+      pointer-events: none;
+    }
+
+    @keyframes bellRing {
+      0%, 100% { transform: rotate(0); }
+      20% { transform: rotate(16deg); }
+      40% { transform: rotate(-14deg); }
+      60% { transform: rotate(10deg); }
+      80% { transform: rotate(-6deg); }
+    }
+    .notif-ring .icon { animation: bellRing 0.65s ease; color: var(--primary); }
+
+    .notif-panel {
+      position: fixed;
+      top: 72px;
+      left: 12px;
+      right: 12px;
+      max-height: 72vh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg);
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: scalePop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @media (min-width: 520px) {
+      .notif-panel {
+        left: auto;
+        right: auto;
+        inset-inline-end: 20px;
+        width: 375px;
+      }
+    }
+
+.notif-panel-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .notif-panel-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notif-action-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .notif-action-pill:hover { background: var(--bg-secondary-hover); color: var(--text); }
+    .notif-action-pill.is-primary { background: var(--primary-soft); color: var(--primary); }
+
+    .notif-browser-bar {
+      padding: 10px 14px;
+      background: var(--primary-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .notif-list {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .notif-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      cursor: pointer;
+      text-align: start;
+      width: 100%;
+      transition: background 0.15s ease;
+    }
+
+    .notif-item:hover { background: var(--bg-secondary); }
+    .notif-item.unread { background: var(--primary-soft); }
+
+    .notif-icon-circle {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--bg-secondary);
+      color: var(--primary);
+    }
+    .notif-icon-circle.type-gift { background: rgba(139, 92, 246, 0.14); color: var(--secondary); }
+    .notif-icon-circle.type-saved { background: var(--success-soft); color: var(--success); }
+    .notif-icon-circle.type-invite { background: rgba(59, 130, 246, 0.14); color: var(--info); }
+    .notif-icon-circle.type-verify_approved { background: rgba(59, 130, 246, 0.16); color: #3B82F6; }
+    .notif-icon-circle.type-verify_rejected { background: var(--warning-soft); color: var(--warning); }
+
+    .notif-unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+      margin-top: 6px;
+    }
+
+    .notif-empty {
+      text-align: center;
+      padding: 34px 18px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+    }
+    /* ==================== IN-CHAT MINI GAMES ==================== */
+    @media (max-width: 420px) {
+      .chat-header .btn-icon { width: 35px; height: 35px; min-height: 35px; }
+    }
+
+    .game-card {
+      align-self: center;
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+      margin: 6px 0;
+      text-align: center;
+    }
+
+    .game-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .game-title-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .game-score-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+    }
+
+    /* Rock Paper Scissors */
+    .rps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .rps-btn {
+      background: var(--bg-secondary);
+      border: 1.5px solid transparent;
+      border-radius: 16px;
+      padding: 12px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.14s, background 0.18s, border-color 0.18s;
+    }
+    .rps-btn:hover:not(:disabled) { background: var(--bg-secondary-hover); transform: translateY(-2px); }
+    .rps-btn.picked { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .rps-emoji { font-size: 26px; line-height: 1.1; }
+
+    .rps-reveal {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: var(--bg-secondary);
+      border-radius: 16px;
+      padding: 12px 10px;
+      margin: 10px 0;
+    }
+
+    /* Tic Tac Toe */
+    .ttt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 228px;
+      margin: 10px auto;
+      direction: ltr;
+    }
+
+    .ttt-cell {
+      height: 68px;
+      border-radius: 16px;
+      background: var(--bg-secondary);
+      font-size: 26px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, background 0.18s;
+    }
+    .ttt-cell:hover:not(:disabled) { background: var(--bg-secondary-hover); transform: scale(0.97); }
+    .ttt-cell.mark-X { color: var(--primary); }
+    .ttt-cell.mark-O { color: var(--secondary); }
+    .ttt-cell.is-win { background: var(--success-soft); color: var(--success); }
+
+    /* Would You Rather */
+    .wyr-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .wyr-btn {
+      background: var(--bg-secondary);
+      border: 1.5px solid transparent;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.45;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .wyr-btn:hover:not(:disabled) { background: var(--bg-secondary-hover); }
+    .wyr-btn.picked { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .wyr-btn.partner-picked { box-shadow: inset 0 0 0 1.5px var(--secondary); }
+
+    .game-status-text {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 8px;
+      color: var(--text-muted);
+    }
+    .game-status-text.win { color: var(--success); }
+    .game-status-text.lose { color: var(--danger); }
+    .game-status-text.draw { color: var(--warning); }
+
+    .game-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .game-picker-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--bg-secondary);
+      text-align: start;
+      transition: transform 0.14s, background 0.18s;
+    }
+    .game-picker-card:hover { background: var(--bg-secondary-hover); transform: translateY(-1px); }
+    .game-picker-emoji {
+      width: 46px; height: 46px;
+      border-radius: 14px;
+      background: var(--surface);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
     }
   </style>
 </head>
@@ -1868,6 +2187,10 @@
             <span id="onlineCountNum">1</span>
             <span data-i18n="onlineLabel">آنلاین</span>
           </div>
+          <button id="notifBellBtn" class="btn-icon notif-btn" aria-label="Notifications">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notifBadge" class="notif-badge hidden">0</span>
+          </button>
           <button id="topThemeBtn" class="btn-icon" aria-label="Theme">
             <svg class="icon icon-sm theme-icon-target" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
@@ -1876,6 +2199,28 @@
           </button>
         </div>
       </header>
+
+      <!-- Notification Center Panel -->
+      <div id="notifPanel" class="notif-panel hidden">
+        <div class="notif-panel-head">
+          <strong style="font-size:16px; font-weight:800;" data-i18n="notifTitle">اعلان‌ها</strong>
+          <div id="notifPanelActions" class="notif-panel-actions">
+            <button id="notifMarkAllBtn" type="button" class="notif-action-pill is-primary">
+              <svg class="icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-i18n="notifMarkAll">همه خوانده شد</span>
+            </button>
+            <button id="notifClearBtn" type="button" class="notif-action-pill">
+              <svg class="icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+              <span data-i18n="notifClear">پاک کردن</span>
+            </button>
+          </div>
+        </div>
+        <div id="notifBrowserBar" class="notif-browser-bar hidden">
+          <span data-i18n="notifBrowserPrompt">دریافت هشدار حتی در پس‌زمینه؟</span>
+          <button id="notifEnableBrowserBtn" type="button" class="btn btn-primary" style="min-height:30px; padding:4px 10px; font-size:11.5px; border-radius:99px;" data-i18n="notifEnableBtn">فعال‌سازی</button>
+        </div>
+        <div id="notifList" class="notif-list"></div>
+      </div>
 
       <main class="main-scroll">
         <!-- ==================== DASHBOARD VIEW ==================== -->
@@ -2284,11 +2629,12 @@
 
             <div class="setting-row">
               <div>
-                <div style="font-weight:600; font-size:14.5px; color:var(--danger);" data-i18n="resetProfile">حذف پروفایل و شروع مجدد</div>
-                <div style="font-size:12.5px; color:var(--text-muted);" data-i18n="resetProfileSub">پاک کردن اطلاعات ذخیره شده روی دستگاه</div>
+                <div style="font-weight:600; font-size:14.5px; color:var(--danger);" data-i18n="resetProfile">خروج از حساب کاربری</div>
+                <div style="font-size:12.5px; color:var(--text-muted);" data-i18n="resetProfileSub">خروج از این دستگاه (بعداً با نام کاربری و رمز خود وارد شوید)</div>
               </div>
-              <button id="resetProfileBtn" class="btn btn-danger" style="min-height:40px; padding:8px 14px;">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <button id="resetProfileBtn" class="btn btn-danger" style="min-height:40px; padding:8px 16px;">
+                <svg class="icon icon-sm flip-rtl" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span data-i18n="btnLogoutShort">خروج</span>
               </button>
             </div>
           </div>
@@ -2332,6 +2678,9 @@
         </button>
 
         <div class="chat-header-actions">
+          <button id="chatGameBtn" class="btn-icon" aria-label="Play Game" style="color:var(--success);">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><circle cx="15" cy="11" r="1" fill="currentColor"/><circle cx="17" cy="13" r="1" fill="currentColor"/></svg>
+          </button>
           <button id="chatGiftBtn" class="btn-icon" aria-label="Send Gift" style="color:var(--secondary);">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
           </button>
@@ -2525,6 +2874,67 @@
       </div>
     </div>
 
+    <!-- ==================== CUSTOM CONFIRM MODAL ==================== -->
+    <div id="confirmModal" class="overlay hidden" style="z-index: 160;">
+      <div class="modal-card anim-pop" style="max-width:400px; text-align:center; padding:28px 22px;">
+        <div id="confirmIconBadge" style="width:62px; height:62px; border-radius:20px; background:var(--danger-soft); color:var(--danger); display:flex; align-items:center; justify-content:center; margin:0 auto 14px;"></div>
+        <h3 id="confirmTitle" style="font-size:19px; font-weight:800; margin-bottom:8px;"></h3>
+        <p id="confirmMessage" style="font-size:13.5px; color:var(--text-muted); line-height:1.65; margin-bottom:22px;"></p>
+        <div style="display:flex; gap:10px;">
+          <button id="confirmCancelBtn" type="button" class="btn btn-secondary" style="flex:1;" data-i18n="btnCancel">انصراف</button>
+          <button id="confirmOkBtn" type="button" class="btn btn-danger" style="flex:1;"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CUSTOM EDIT MESSAGE MODAL ==================== -->
+    <div id="editMsgModal" class="overlay hidden" style="z-index: 160;">
+      <div class="modal-card anim-pop" style="max-width:440px;">
+        <h3 style="font-size:18px; font-weight:800; margin-bottom:12px;" data-i18n="editModalTitle">ویرایش پیام</h3>
+        <textarea id="editMsgTextarea" class="textarea-field" maxlength="1500" style="min-height:96px; margin-bottom:16px;" dir="auto"></textarea>
+        <div style="display:flex; gap:10px;">
+          <button id="editMsgCancelBtn" type="button" class="btn btn-secondary" style="flex:1;" data-i18n="btnCancel">انصراف</button>
+          <button id="editMsgSaveBtn" type="button" class="btn btn-primary" style="flex:1;" data-i18n="btnSaveChanges">ذخیره تغییرات</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GAME PICKER MODAL ==================== -->
+    <div id="gameModal" class="overlay hidden" style="z-index: 160;">
+      <div class="modal-card anim-pop" style="max-width:420px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <h3 style="font-size:18px; font-weight:800;" data-i18n="gameModalTitle">بازی با هم‌صحبت</h3>
+          <button id="closeGameModalBtn" class="btn-icon">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted);" data-i18n="gameModalSub">یک بازی سریع را برای سرگرمی در گفتگو انتخاب کنید:</p>
+        <div class="game-picker-list">
+          <button id="pickGameRps" type="button" class="game-picker-card">
+            <div class="game-picker-emoji">✊</div>
+            <div>
+              <div style="font-weight:800; font-size:14.5px;" data-i18n="gameRpsTitle">سنگ، کاغذ، قیچی</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" data-i18n="gameRpsDesc">انتخاب مخفی تا هر دو حرکت کنند</div>
+            </div>
+          </button>
+          <button id="pickGameTtt" type="button" class="game-picker-card">
+            <div class="game-picker-emoji">❌</div>
+            <div>
+              <div style="font-weight:800; font-size:14.5px;" data-i18n="gameTttTitle">بازی دوز (X-O)</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" data-i18n="gameTttDesc">رقابت نوبتی روی جدول ۳×۳</div>
+            </div>
+          </button>
+          <button id="pickGameWyr" type="button" class="game-picker-card">
+            <div class="game-picker-emoji">🤔</div>
+            <div>
+              <div style="font-weight:800; font-size:14.5px;" data-i18n="gameWyrTitle">کدام را انتخاب می‌کنی؟</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" data-i18n="gameWyrDesc">سوالات جذاب دوگزینه‌ای</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- Lightbox -->
     <div id="lightbox" class="lightbox hidden">
       <button id="closeLightboxBtn" class="lightbox-close">
@@ -2667,6 +3077,25 @@
         '😅','😭','😮','😴','🤝','💯','🎉','👋'
       ];
 
+      var WYR_QUESTIONS = [
+        { fa: ['قابلی‌پلو 🍛', 'منتو 🥟'], en: ['Kabuli Pulao 🍛', 'Mantu 🥟'] },
+        { fa: ['سفر به بامیان 🏔️', 'گشت‌وگذار در هرات 🕌'], en: ['Trip to Bamyan 🏔️', 'Explore Herat 🕌'] },
+        { fa: ['چای سبز با هیل 🍵', 'قهوه ☕'], en: ['Green Tea with Cardamom 🍵', 'Coffee ☕'] },
+        { fa: ['خواندن ذهن دیگران 🧠', 'سفر در زمان ⏳'], en: ['Read Minds 🧠', 'Time Travel ⏳'] },
+        { fa: ['همیشه حقیقت را بگویی 💬', 'هیچ‌وقت حرف نزنی 🤫'], en: ['Always Tell the Truth 💬', 'Never Speak Again 🤫'] },
+        { fa: ['زندگی بدون موسیقی 🎵', 'زندگی بدون فیلم 🎬'], en: ['Live Without Music 🎵', 'Live Without Movies 🎬'] },
+        { fa: ['بیدار شدن ۵ صبح 🌅', 'خوابیدن ۳ شب 🌙'], en: ['Wake Up at 5 AM 🌅', 'Sleep at 3 AM 🌙'] },
+        { fa: ['سفر رایگان به سراسر دنیا ✈️', 'غذای رایگان همیشگی 🍕'], en: ['Free World Travel ✈️', 'Free Food Forever 🍕'] },
+        { fa: ['زمستان برفی کابل ❄️', 'بهار دل‌انگیز ننگرهار 🌸'], en: ['Snowy Winter in Kabul ❄️', 'Warm Spring in Nangarhar 🌸'] },
+        { fa: ['بلد بودن همه زبان‌ها 🗣️', 'نواختن همه سازها 🎸'], en: ['Speak Every Language 🗣️', 'Play Every Instrument 🎸'] },
+        { fa: ['شهرت جهانی 🌟', 'ثروت بدون شهرت 💰'], en: ['Global Fame 🌟', 'Quiet Wealth 💰'] },
+        { fa: ['حذف شبکه‌های اجتماعی 📱', 'حذف یوتیوب و تلویزیون 📺'], en: ['Quit Social Media 📱', 'Quit YouTube & TV 📺'] },
+        { fa: ['۱۰۰ آشنای معمولی 👥', '۲ دوست صمیمی همیشگی 🤝'], en: ['100 Casual Friends 👥', '2 Best Friends Forever 🤝'] },
+        { fa: ['سفر به فضا 🚀', 'کشف اعماق اقیانوس 🌊'], en: ['Explore Space 🚀', 'Explore Deep Ocean 🌊'] },
+        { fa: ['آشپزی غذای مورد علاقه 👨‍🍳', 'سفارش از بیرون 🛵'], en: ['Cook Favorite Meal 👨‍🍳', 'Order Food Out 🛵'] },
+        { fa: ['کار از خانه 🏡', 'سفر کاری دائم 🧳'], en: ['Work From Home 🏡', 'Travel For Work 🧳'] }
+      ];
+
       var I18N = {
         fa: {
           menuProfile: 'مشاهده پروفایل',
@@ -2738,6 +3167,24 @@
           btnExpandSearch: 'جستجو در کل افغانستان',
           fallbackWaitMsg: 'کاربران آنلاین دیگر هم‌اکنون در گفتگو هستند. کمی صبر کنید، به‌محض آزاد شدن متصل می‌شوید...',
           expandedToast: 'جستجو به سراسر افغانستان گسترش یافت!',
+          notifTitle: 'اعلان‌ها',
+          notifMarkAll: 'همه خوانده شد',
+          notifClear: 'پاک کردن',
+          notifEmpty: 'هنوز هیچ اعلانی ندارید.',
+          notifBrowserPrompt: 'دریافت هشدار مرورگر در پس‌زمینه؟',
+          notifEnableBtn: 'فعال‌سازی',
+          notifBrowserEnabled: 'اعلان‌های مرورگر فعال شد!',
+          notifLike: '{n} پروفایل شما را لایک کرد.',
+          notifPostLike: '{n} پست شما را لایک کرد.',
+          notifGift: '{n} یک {g} به شما هدیه داد.',
+          notifSaved: '{n} شما را در لیست خود ذخیره کرد.',
+          notifInvite: '{n} شما را به گفتگوی مجدد دعوت کرد.',
+          notifVerifyApproved: 'تبریک! حساب شما نشان آبی تایید دریافت کرد.',
+          notifVerifyRejected: 'درخواست تایید تذکره تایید نشد. می‌توانید دوباره ارسال کنید.',
+          timeJustNow: 'هم‌اکنون',
+          timeMinAgo: '{n} دقیقه پیش',
+          timeHourAgo: '{n} ساعت پیش',
+          timeDayAgo: '{n} روز پیش',
           safetyTitle: 'اصول و امنیت گفتگو',
           safetyDesc: 'احترام متقابل اولویت ماست. می‌توانید افراد خوش‌برخورد را ذخیره کنید تا بعداً دوباره گفتگو نمایید، یا افراد مزاحم را برای همیشه مسدود و گزارش کنید.',
           navHome: 'داشبورد',
@@ -2850,6 +3297,37 @@
           errProvince: 'لطفاً ولایت خود را انتخاب کنید.',
           errJob: 'لطفاً شغل خود را انتخاب کنید.',
           confirmReset: 'آیا مطمئن هستید که می‌خواهید از حساب کاربری خود خارج شوید؟',
+          btnLogoutShort: 'خروج',
+          logoutModalTitle: 'خروج از حساب کاربری',
+          logoutModalConfirm: 'بله، خارج شو',
+          blockModalTitle: 'مسدودسازی دائمی کاربر',
+          blockModalConfirm: 'بله، مسدود شود',
+          editModalTitle: 'ویرایش پیام',
+          gameModalTitle: 'بازی با هم‌صحبت',
+          gameModalSub: 'یک بازی سریع را برای سرگرمی در گفتگو انتخاب کنید:',
+          gameRpsTitle: 'سنگ، کاغذ، قیچی',
+          gameRpsDesc: 'انتخاب مخفی تا هر دو حرکت کنند',
+          gameTttTitle: 'بازی دوز (X-O)',
+          gameTttDesc: 'رقابت نوبتی روی جدول ۳×۳',
+          gameWyrTitle: 'کدام را انتخاب می‌کنی؟',
+          gameWyrDesc: 'سوالات جذاب دوگزینه‌ای',
+          rpsRock: 'سنگ',
+          rpsPaper: 'کاغذ',
+          rpsScissors: 'قیچی',
+          gameWaitPartner: 'منتظر انتخاب هم‌صحبت...',
+          gamePartnerReady: 'هم‌صحبت انتخاب کرد! نوبت شماست',
+          gameYouWon: 'شما برنده شدید! 🎉',
+          gamePartnerWon: 'هم‌صحبت برنده شد!',
+          gameDraw: 'مساوی شد! 🤝',
+          gameYourTurn: 'نوبت شماست ({m})',
+          gamePartnerTurn: 'نوبت هم‌صحبت...',
+          gamePlayAgain: 'بازی دوباره',
+          gameNextQ: 'سوال بعدی',
+          gameRound: 'دور',
+          wyrMatched: 'هم‌نظر هستید! 🎉',
+          wyrDifferent: 'نظرهای متفاوت! 😄',
+          wyrYouLabel: 'شما',
+          wyrPartnerLabel: 'هم‌صحبت',
           imageLabel: 'تصویر',
           voiceLabel: 'پیام صوتی',
           replyBtn: 'پاسخ',
@@ -2959,6 +3437,24 @@
           btnExpandSearch: 'Search All of Afghanistan',
           fallbackWaitMsg: 'Other online users are currently in chats. Hang tight—you will be connected as soon as someone is free!',
           expandedToast: 'Search expanded to all of Afghanistan!',
+          notifTitle: 'Notifications',
+          notifMarkAll: 'Mark all read',
+          notifClear: 'Clear',
+          notifEmpty: 'No notifications yet.',
+          notifBrowserPrompt: 'Get browser alerts in the background?',
+          notifEnableBtn: 'Enable',
+          notifBrowserEnabled: 'Browser notifications enabled!',
+          notifLike: '{n} liked your profile.',
+          notifPostLike: '{n} liked your post.',
+          notifGift: '{n} sent you a {g}.',
+          notifSaved: '{n} saved you to their contacts.',
+          notifInvite: '{n} invited you to chat again.',
+          notifVerifyApproved: 'Congratulations! Your profile verification badge was approved.',
+          notifVerifyRejected: 'Your Tazkira verification was not approved. You can submit again.',
+          timeJustNow: 'Just now',
+          timeMinAgo: '{n}m ago',
+          timeHourAgo: '{n}h ago',
+          timeDayAgo: '{n}d ago',
           safetyTitle: 'Community & Safety',
           safetyDesc: 'Mutual respect comes first. Save kind people to chat again later, or permanently block and report anyone who behaves inappropriately.',
           navHome: 'Dashboard',
@@ -3071,6 +3567,37 @@
           errProvince: 'Please select your province.',
           errJob: 'Please select your profession.',
           confirmReset: 'Are you sure you want to log out of your account?',
+          btnLogoutShort: 'Log Out',
+          logoutModalTitle: 'Log Out of Account',
+          logoutModalConfirm: 'Yes, Log Out',
+          blockModalTitle: 'Block User Permanently',
+          blockModalConfirm: 'Yes, Block',
+          editModalTitle: 'Edit Message',
+          gameModalTitle: 'Play Together',
+          gameModalSub: 'Pick a quick mini-game to play live in chat:',
+          gameRpsTitle: 'Rock, Paper, Scissors',
+          gameRpsDesc: 'Secret picks revealed once both play',
+          gameTttTitle: 'Tic-Tac-Toe (X-O)',
+          gameTttDesc: 'Turn-based 3×3 board battle',
+          gameWyrTitle: 'Would You Rather?',
+          gameWyrDesc: 'Fun 2-choice dilemma cards',
+          rpsRock: 'Rock',
+          rpsPaper: 'Paper',
+          rpsScissors: 'Scissors',
+          gameWaitPartner: 'Waiting for partner’s move...',
+          gamePartnerReady: 'Partner is ready! Pick yours',
+          gameYouWon: 'You won! 🎉',
+          gamePartnerWon: 'Partner won!',
+          gameDraw: 'It’s a draw! 🤝',
+          gameYourTurn: 'Your turn ({m})',
+          gamePartnerTurn: 'Partner’s turn...',
+          gamePlayAgain: 'Play Again',
+          gameNextQ: 'Next Question',
+          gameRound: 'Round',
+          wyrMatched: 'You both picked the same! 🎉',
+          wyrDifferent: 'Different vibes! 😄',
+          wyrYouLabel: 'You',
+          wyrPartnerLabel: 'Partner',
           imageLabel: 'Photo',
           voiceLabel: 'Voice note',
           replyBtn: 'Reply',
@@ -3124,6 +3651,8 @@
       var wallet = loadWallet();
       var savedContacts = loadSavedContacts();
       var blockedUids = loadBlockedUids();
+      var STORAGE_NOTIFS_KEY = 'hamsohbat_notifs_v3';
+      var notifications = loadNotifications();
       var savedStatuses = {};
 
       var wizardStep = 1;
@@ -3226,6 +3755,22 @@
       function persistBlockedUids() {
         try { localStorage.setItem(STORAGE_BLOCKED_KEY, JSON.stringify(blockedUids)); } catch (e) {}
         updateBlockedUI();
+        
+      }
+
+      function loadNotifications() {
+        try {
+          var raw = localStorage.getItem(STORAGE_NOTIFS_KEY);
+          if (raw) {
+            var arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function persistNotifications() {
+        try { localStorage.setItem(STORAGE_NOTIFS_KEY, JSON.stringify(notifications.slice(0, 30))); } catch (e) {}
       }
 
       function loadProfile() {
@@ -3257,6 +3802,7 @@
         localStorage.removeItem(STORAGE_WALLET_KEY);
         localStorage.removeItem(STORAGE_SAVED_KEY);
         localStorage.removeItem(STORAGE_BLOCKED_KEY);
+        localStorage.removeItem(STORAGE_NOTIFS_KEY);
         window.location.replace('/auth.html');
       }
 
@@ -3375,6 +3921,59 @@
         toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3000);
       }
 
+      var activeConfirmCb = null;
+      function openConfirmModal(opts) {
+        $('confirmTitle').textContent = opts.title || '';
+        $('confirmMessage').textContent = opts.message || '';
+        $('confirmOkBtn').textContent = opts.confirmText || 'OK';
+        $('confirmIconBadge').innerHTML = opts.svg || '';
+        activeConfirmCb = opts.onConfirm || null;
+        $('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirmModal() {
+        $('confirmModal').classList.add('hidden');
+        activeConfirmCb = null;
+      }
+
+      $('confirmCancelBtn').onclick = closeConfirmModal;
+      $('confirmModal').onclick = function (e) {
+        if (e.target === $('confirmModal')) closeConfirmModal();
+      };
+      $('confirmOkBtn').onclick = function () {
+        var cb = activeConfirmCb;
+        closeConfirmModal();
+        if (typeof cb === 'function') cb();
+      };
+
+      var activeEditCb = null;
+      function openEditMsgModal(currentText, onSave) {
+        $('editMsgTextarea').value = currentText || '';
+        activeEditCb = onSave || null;
+        $('editMsgModal').classList.remove('hidden');
+        setTimeout(function () {
+          $('editMsgTextarea').focus();
+          var len = $('editMsgTextarea').value.length;
+          $('editMsgTextarea').setSelectionRange(len, len);
+        }, 60);
+      }
+
+      function closeEditMsgModal() {
+        $('editMsgModal').classList.add('hidden');
+        activeEditCb = null;
+      }
+
+      $('editMsgCancelBtn').onclick = closeEditMsgModal;
+      $('editMsgModal').onclick = function (e) {
+        if (e.target === $('editMsgModal')) closeEditMsgModal();
+      };
+      $('editMsgSaveBtn').onclick = function () {
+        var val = $('editMsgTextarea').value.trim();
+        var cb = activeEditCb;
+        closeEditMsgModal();
+        if (val && typeof cb === 'function') cb(val);
+      };
+
       function renderAvatar(container, avatarData, nameStr) {
         container.innerHTML = '';
         if (avatarData) {
@@ -3465,6 +4064,7 @@
         applyTheme();
         updateSoundUI();
         updateBlockedUI();
+        renderNotifications();
         renderWizardDynamicLists();
         populateSelectOptions();
         renderReportReasons();
@@ -3528,6 +4128,202 @@
         }
       }
 
+      function formatTimeAgo(ts) {
+        var diff = Math.max(0, Math.floor((Date.now() - (ts || Date.now())) / 1000));
+        if (diff < 60) return t('timeJustNow');
+        var mins = Math.floor(diff / 60);
+        if (mins < 60) return t('timeMinAgo').replace('{n}', mins);
+        var hrs = Math.floor(mins / 60);
+        if (hrs < 24) return t('timeHourAgo').replace('{n}', hrs);
+        var days = Math.floor(hrs / 24);
+        return t('timeDayAgo').replace('{n}', days);
+      }
+
+      function getNotifDisplay(n) {
+        var name = n.fromName || '';
+        if (n.type === 'like') {
+          return {
+            text: t('notifLike').replace('{n}', name),
+            svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+          };
+        }
+        if (n.type === 'post_like') {
+          return {
+            text: t('notifPostLike').replace('{n}', name),
+            svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
+          };
+        }
+        if (n.type === 'gift') {
+          var g = getGiftObj(n.meta);
+          return {
+            text: t('notifGift').replace('{n}', name).replace('{g}', g[prefs.lang]),
+            svg: g.svg
+          };
+        }
+        if (n.type === 'saved') {
+          return {
+            text: t('notifSaved').replace('{n}', name),
+            svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+          };
+        }
+        if (n.type === 'invite') {
+          return {
+            text: t('notifInvite').replace('{n}', name),
+            svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>'
+          };
+        }
+        if (n.type === 'verify_approved') {
+          return {
+            text: t('notifVerifyApproved'),
+            svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+          };
+        }
+        return {
+          text: t('notifVerifyRejected'),
+          svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+        };
+      }
+
+      function updateDocumentTitle(unreadCount) {
+        var base = prefs.lang === 'fa' ? 'هم‌صحبت | گفتگوی تصادفی افغانستان' : 'Hamsohbat | Afghanistan Random Chat';
+        document.title = unreadCount > 0 ? '(' + unreadCount + ') ' + base : base;
+      }
+
+      function renderNotifications() {
+        var unreadCount = 0;
+        notifications.forEach(function (n) { if (!n.read) unreadCount++; });
+
+        var badge = $('notifBadge');
+        if (badge) {
+          if (unreadCount > 0) {
+            badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+        updateDocumentTitle(unreadCount);
+
+        var browserBar = $('notifBrowserBar');
+        if (browserBar) {
+          var askPerm = ('Notification' in window) && Notification.permission === 'default';
+          browserBar.classList.toggle('hidden', !askPerm);
+        }
+
+        var actionsEl = $('notifPanelActions');
+        if (actionsEl) actionsEl.classList.toggle('hidden', notifications.length === 0);
+        var markBtn = $('notifMarkAllBtn');
+        if (markBtn) markBtn.classList.toggle('hidden', unreadCount === 0);
+        var list = $('notifList');
+        if (!list) return;
+        list.innerHTML = '';
+
+        if (!notifications.length) {
+          var empty = document.createElement('div');
+          empty.className = 'notif-empty';
+          empty.textContent = t('notifEmpty');
+          list.appendChild(empty);
+          return;
+        }
+
+        notifications.forEach(function (n) {
+          var disp = getNotifDisplay(n);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'notif-item' + (n.read ? '' : ' unread');
+
+          var iconBox = document.createElement('div');
+          iconBox.className = 'notif-icon-circle type-' + n.type;
+          iconBox.innerHTML = disp.svg;
+
+          var body = document.createElement('div');
+          body.style.flex = '1';
+          body.style.minWidth = '0';
+
+          var txt = document.createElement('div');
+          txt.style.fontSize = '13px';
+          txt.style.fontWeight = n.read ? '500' : '700';
+          txt.style.lineHeight = '1.5';
+          txt.textContent = disp.text;
+
+          var tm = document.createElement('div');
+          tm.style.fontSize = '11px';
+          tm.style.color = 'var(--text-muted)';
+          tm.style.marginTop = '3px';
+          tm.textContent = formatTimeAgo(n.createdAt);
+
+          body.appendChild(txt);
+          body.appendChild(tm);
+          btn.appendChild(iconBox);
+          btn.appendChild(body);
+
+          if (!n.read) {
+            var dot = document.createElement('span');
+            dot.className = 'notif-unread-dot';
+            btn.appendChild(dot);
+          }
+
+          btn.onclick = function () {
+            if (!n.read) {
+              n.read = true;
+              persistNotifications();
+              renderNotifications();
+              if (socket.connected) socket.emit('mark_notifications_read', { id: n.id });
+            }
+            $('notifPanel').classList.add('hidden');
+            if (n.type === 'verify_approved' || n.type === 'verify_rejected') switchTab('settings');
+            else if (n.type === 'saved' || n.type === 'invite') switchTab('saved');
+            else if (n.type === 'post_like') switchTab('posts');
+          };
+
+          list.appendChild(btn);
+        });
+      }
+
+      function fireBrowserNotification(titleStr, bodyStr) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        if (!document.hidden) return;
+        try {
+          new Notification(titleStr, { body: bodyStr });
+        } catch (e) {}
+      }
+
+      $('notifBellBtn').onclick = function (e) {
+        e.stopPropagation();
+        renderNotifications();
+        $('notifPanel').classList.toggle('hidden');
+      };
+
+      $('notifMarkAllBtn').onclick = function () {
+        notifications.forEach(function (n) { n.read = true; });
+        persistNotifications();
+        renderNotifications();
+        if (socket.connected) socket.emit('mark_notifications_read', {});
+      };
+
+      $('notifClearBtn').onclick = function () {
+        notifications = [];
+        persistNotifications();
+        renderNotifications();
+        if (socket.connected) socket.emit('clear_notifications');
+      };
+
+      $('notifEnableBrowserBtn').onclick = function () {
+        if (!('Notification' in window)) return;
+        Notification.requestPermission().then(function (perm) {
+          renderNotifications();
+          if (perm === 'granted') showToast(t('notifBrowserEnabled'));
+        });
+      };
+
+      document.addEventListener('click', function (e) {
+        var panel = $('notifPanel');
+        if (panel && !panel.classList.contains('hidden')) {
+          if (!panel.contains(e.target) && !$('notifBellBtn').contains(e.target)) {
+            panel.classList.add('hidden');
+          }
+        }
+      });
       // ==================== ONBOARDING WIZARD ====================
       function startAppFlow() {
         if (!profile || !profile.profileCompleted) {
@@ -3970,16 +4766,22 @@
 
       function blockUidPermanently(targetUid) {
         if (!targetUid) return;
-        if (!confirm(t('confirmBlock'))) return;
-        if (blockedUids.indexOf(targetUid) === -1) {
-          blockedUids.push(targetUid);
-          persistBlockedUids();
-        }
-        removeSavedContact(targetUid, false);
-        socket.emit('block_user', { targetUid: targetUid });
-        showToast(t('blockedToast'));
+        openConfirmModal({
+          title: t('blockModalTitle'),
+          message: t('confirmBlock'),
+          confirmText: t('blockModalConfirm'),
+          svg: '<svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+          onConfirm: function () {
+            if (blockedUids.indexOf(targetUid) === -1) {
+              blockedUids.push(targetUid);
+              persistBlockedUids();
+            }
+            removeSavedContact(targetUid, false);
+            socket.emit('block_user', { targetUid: targetUid });
+            showToast(t('blockedToast'));
+          }
+        });
       }
-
       // Advanced Search Panel
       function updateAdvBadge() {
         var count = 0;
@@ -4142,6 +4944,7 @@
         drawSettingsTags();
         updateBlockedUI();
         renderVerificationCard();
+        renderNotifications()
       }
       function renderVerificationCard() {
         if (!profile || !$('verifyCard')) return;
@@ -4277,12 +5080,18 @@
         showToast(t('unblockedAllToast'));
       };
 
-      // Log Out button
+// Log Out button
       $('resetProfileBtn').onclick = function () {
-        if (confirm(t('confirmReset'))) {
-          try { socket.disconnect(); } catch (e) {}
-          forceLogoutRedirect();
-        }
+        openConfirmModal({
+          title: t('logoutModalTitle'),
+          message: t('confirmReset'),
+          confirmText: t('logoutModalConfirm'),
+          svg: '<svg class="icon icon-lg flip-rtl" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+          onConfirm: function () {
+            try { socket.disconnect(); } catch (e) {}
+            forceLogoutRedirect();
+          }
+        });
       };
 
       // Tab Navigation
@@ -4443,6 +5252,12 @@ function hasActiveAdvFilters() {
 
       socket.on('profile_synced', function (data) {
         if (!data) return;
+        if (Array.isArray(data.notifications)) {
+          notifications = data.notifications;
+          persistNotifications();
+          renderNotifications();
+        }
+        
         if (data.profile) {
           cacheProfileLocal(data.profile);
           if (data.profile.profileCompleted) {
@@ -4470,6 +5285,25 @@ function hasActiveAdvFilters() {
           persistBlockedUids();
         }
       });
+
+      socket.on('new_notification', function (data) {
+        if (!data || !data.notification) return;
+        notifications.unshift(data.notification);
+        if (notifications.length > 30) notifications.length = 30;
+        persistNotifications();
+        renderNotifications();
+
+        var bell = $('notifBellBtn');
+        if (bell) {
+          bell.classList.remove('notif-ring');
+          void bell.offsetWidth;
+          bell.classList.add('notif-ring');
+        }
+
+        var disp = getNotifDisplay(data.notification);
+        fireBrowserNotification(t('appName'), disp.text);
+      });
+
 
       socket.on('profile_updated', function (data) {
         if (data && data.profile) {
@@ -4556,6 +5390,7 @@ function hasActiveAdvFilters() {
 
         openChatScreen(currentPartner, Boolean(data.isDirect));
         playSound('match');
+        fireBrowserNotification(t('appName'), t('connectedWith') + ' ' + currentPartner.name);
       });
 
       socket.on('partner_disconnected', function (data) {
@@ -4580,6 +5415,7 @@ function hasActiveAdvFilters() {
       });
 
       socket.on('receive_message', function (msg) {
+        fireBrowserNotification(currentPartner ? currentPartner.name : t('appName'), msg.type === 'text' ? msg.content.slice(0, 80) : t(msg.type === 'image' ? 'imageLabel' : 'voiceLabel'));
         if (!chatActive) return;
         $('typingIndicator').classList.add('hidden');
         appendMessage(msg, 'partner');
@@ -4610,6 +5446,12 @@ function hasActiveAdvFilters() {
 
       socket.on('partner_reaction', function (data) {
         if (data && data.messageId) applyReactionToDOM(data.messageId, data.emoji);
+      });
+      socket.on('game_update', function (data) {
+        if (!chatActive || !data || !data.game) return;
+        renderGameCard(data.game);
+        if (data.game.status === 'done') playSound('gift');
+        else playSound('receive');
       });
 
       socket.on('like_confirmed', function (data) {
@@ -4833,19 +5675,26 @@ function hasActiveAdvFilters() {
 
       function triggerBlockCurrentPartner() {
         if (!currentPartner) return;
-        if (!confirm(t('confirmBlock'))) return;
         var targetUid = currentPartner.uid;
-        if (blockedUids.indexOf(targetUid) === -1) {
-          blockedUids.push(targetUid);
-          persistBlockedUids();
-        }
-        removeSavedContact(targetUid, false);
-        socket.emit('block_user', { targetUid: targetUid });
-        chatActive = false;
-        $('partnerModal').classList.add('hidden');
-        $('chatView').classList.add('hidden');
-        playSound('disconnect');
-        showToast(t('blockedToast'));
+        openConfirmModal({
+          title: t('blockModalTitle'),
+          message: t('confirmBlock'),
+          confirmText: t('blockModalConfirm'),
+          svg: '<svg class="icon icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+          onConfirm: function () {
+            if (blockedUids.indexOf(targetUid) === -1) {
+              blockedUids.push(targetUid);
+              persistBlockedUids();
+            }
+            removeSavedContact(targetUid, false);
+            socket.emit('block_user', { targetUid: targetUid });
+            chatActive = false;
+            $('partnerModal').classList.add('hidden');
+            $('chatView').classList.add('hidden');
+            playSound('disconnect');
+            showToast(t('blockedToast'));
+          }
+        });
       }
 
       $('chatLikeBtn').onclick = triggerLikePartner;
@@ -4882,6 +5731,221 @@ function hasActiveAdvFilters() {
       ['chatLikeBtn', 'chatSaveBtn', 'chatBlockBtn', 'chatReportBtn', 'chatGiftBtn', 'chatNextBtn', 'chatLeaveBtn'].forEach(function (id) {
         $(id).addEventListener('click', closeChatMoreMenu);
       });
+      $('chatGameBtn').onclick = function () {
+        if (!chatActive) return;
+        closeChatMoreMenu();
+        $('gameModal').classList.remove('hidden');
+      };
+
+      $('closeGameModalBtn').onclick = function () { $('gameModal').classList.add('hidden'); };
+      $('gameModal').onclick = function (e) { if (e.target === $('gameModal')) $('gameModal').classList.add('hidden'); };
+
+      function launchGame(type) {
+        if (!chatActive) return;
+        $('gameModal').classList.add('hidden');
+        socket.emit('start_game', { type: type });
+      }
+
+      $('pickGameRps').onclick = function () { launchGame('rps'); };
+      $('pickGameTtt').onclick = function () { launchGame('ttt'); };
+      $('pickGameWyr').onclick = function () { launchGame('wyr'); };
+
+      function rpsEmoji(m) {
+        return m === 'rock' ? '✊' : m === 'paper' ? '✋' : m === 'scissors' ? '✌️' : '❔';
+      }
+
+      function renderGameCard(g) {
+        var ice = $('icebreakersBox');
+        if (ice && ice.parentNode) ice.parentNode.removeChild(ice);
+
+        var card = document.querySelector('[data-game-id="' + g.id + '"]');
+        var isNew = false;
+        if (!card) {
+          isNew = true;
+          card = document.createElement('div');
+          card.className = 'game-card chat-card-dir anim-pop';
+          card.setAttribute('data-game-id', g.id);
+        }
+        card.innerHTML = '';
+
+        var head = document.createElement('div');
+        head.className = 'game-card-head';
+
+        var title = document.createElement('div');
+        title.className = 'game-title-pill';
+        title.textContent = g.type === 'rps'
+          ? '✊ ' + t('gameRpsTitle')
+          : g.type === 'ttt'
+            ? '❌ ' + t('gameTttTitle')
+            : '🤔 ' + t('gameWyrTitle');
+        head.appendChild(title);
+
+        if (g.type === 'rps') {
+          var sc = document.createElement('span');
+          sc.className = 'game-score-pill';
+          sc.textContent = t('gameRound') + ' ' + g.round + ' • ' + g.myScore + ' - ' + g.partnerScore;
+          head.appendChild(sc);
+        }
+        card.appendChild(head);
+
+        if (g.type === 'rps') {
+          if (g.status === 'playing') {
+            var grid = document.createElement('div');
+            grid.className = 'rps-grid';
+            [
+              { id: 'rock', em: '✊', lbl: t('rpsRock') },
+              { id: 'paper', em: '✋', lbl: t('rpsPaper') },
+              { id: 'scissors', em: '✌️', lbl: t('rpsScissors') }
+            ].forEach(function (opt) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'rps-btn' + (g.myMove === opt.id ? ' picked' : '');
+              b.disabled = Boolean(g.myMove) || !chatActive;
+              b.innerHTML = '<span class="rps-emoji">' + opt.em + '</span><span>' + opt.lbl + '</span>';
+              b.onclick = function () {
+                socket.emit('game_action', { gameId: g.id, action: 'pick', value: opt.id });
+                playSound('send');
+              };
+              grid.appendChild(b);
+            });
+            card.appendChild(grid);
+
+            var st = document.createElement('div');
+            st.className = 'game-status-text';
+            st.textContent = g.myMove
+              ? t('gameWaitPartner')
+              : g.partnerMoved
+                ? t('gamePartnerReady')
+                : t('gamePartnerReady').replace('!', '');
+            if (!g.myMove && !g.partnerMoved) st.textContent = t('rpsRock') + ' • ' + t('rpsPaper') + ' • ' + t('rpsScissors');
+            card.appendChild(st);
+          } else {
+            var rev = document.createElement('div');
+            rev.className = 'rps-reveal';
+            rev.innerHTML =
+              '<div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">' + escapeHtml(t('wyrYouLabel')) + '</div><div style="font-size:32px;">' + rpsEmoji(g.myMove) + '</div></div>' +
+              '<div style="font-weight:800;color:var(--text-muted);">VS</div>' +
+              '<div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">' + escapeHtml(t('wyrPartnerLabel')) + '</div><div style="font-size:32px;">' + rpsEmoji(g.partnerMove) + '</div></div>';
+            card.appendChild(rev);
+
+            var resTxt = document.createElement('div');
+            var myUid = profile ? profile.uid : '';
+            var resCls = g.winnerUid === 'draw' ? 'draw' : g.winnerUid === myUid ? 'win' : 'lose';
+            resTxt.className = 'game-status-text ' + resCls;
+            resTxt.textContent = g.winnerUid === 'draw' ? t('gameDraw') : g.winnerUid === myUid ? t('gameYouWon') : t('gamePartnerWon');
+            card.appendChild(resTxt);
+
+            if (chatActive) {
+              var ag = document.createElement('button');
+              ag.type = 'button';
+              ag.className = 'btn btn-soft-pink';
+              ag.style.minHeight = '36px'; ag.style.marginTop = '10px'; ag.style.width = '100%';
+              ag.textContent = t('gamePlayAgain');
+              ag.onclick = function () { socket.emit('game_action', { gameId: g.id, action: 'rematch' }); };
+              card.appendChild(ag);
+            }
+          }
+        } else if (g.type === 'ttt') {
+          var tGrid = document.createElement('div');
+          tGrid.className = 'ttt-grid';
+          g.board.forEach(function (cell, idx) {
+            var cb = document.createElement('button');
+            cb.type = 'button';
+            var isWinCell = Array.isArray(g.winLine) && g.winLine.indexOf(idx) !== -1;
+            cb.className = 'ttt-cell' + (cell ? ' mark-' + cell : '') + (isWinCell ? ' is-win' : '');
+            cb.textContent = cell;
+            cb.disabled = !chatActive || g.status !== 'playing' || !g.isMyTurn || Boolean(cell);
+            cb.onclick = function () {
+              socket.emit('game_action', { gameId: g.id, action: 'cell', value: idx });
+              playSound('send');
+            };
+            tGrid.appendChild(cb);
+          });
+          card.appendChild(tGrid);
+
+          var tStatus = document.createElement('div');
+          if (g.status === 'playing') {
+            tStatus.className = 'game-status-text';
+            tStatus.textContent = g.isMyTurn ? t('gameYourTurn').replace('{m}', g.myMark) : t('gamePartnerTurn');
+          } else {
+            var myUid2 = profile ? profile.uid : '';
+            var cls2 = g.winnerUid === 'draw' ? 'draw' : g.winnerUid === myUid2 ? 'win' : 'lose';
+            tStatus.className = 'game-status-text ' + cls2;
+            tStatus.textContent = g.winnerUid === 'draw' ? t('gameDraw') : g.winnerUid === myUid2 ? t('gameYouWon') : t('gamePartnerWon');
+          }
+          card.appendChild(tStatus);
+
+          if (g.status === 'done' && chatActive) {
+            var ag2 = document.createElement('button');
+            ag2.type = 'button';
+            ag2.className = 'btn btn-soft-pink';
+            ag2.style.minHeight = '36px'; ag2.style.marginTop = '10px'; ag2.style.width = '100%';
+            ag2.textContent = t('gamePlayAgain');
+            ag2.onclick = function () { socket.emit('game_action', { gameId: g.id, action: 'rematch' }); };
+            card.appendChild(ag2);
+          }
+        } else if (g.type === 'wyr') {
+          var qObj = WYR_QUESTIONS[g.qIndex % WYR_QUESTIONS.length];
+          var opts = qObj[prefs.lang] || qObj.en;
+          var wGrid = document.createElement('div');
+          wGrid.className = 'wyr-grid';
+
+          ['a', 'b'].forEach(function (choice, i) {
+            var wb = document.createElement('button');
+            wb.type = 'button';
+            var myP = g.myVote === choice;
+            var partP = g.status === 'done' && g.partnerVote === choice;
+            wb.className = 'wyr-btn' + (myP ? ' picked' : '') + (partP ? ' partner-picked' : '');
+            wb.disabled = !chatActive || g.status !== 'playing' || Boolean(g.myVote);
+            var labelText = opts[i];
+            if (g.status === 'done' && (myP || partP)) {
+              var tags = [];
+              if (myP) tags.push(t('wyrYouLabel'));
+              if (partP) tags.push(t('wyrPartnerLabel'));
+              labelText += ' (' + tags.join(' & ') + ')';
+            }
+            wb.textContent = labelText;
+            wb.onclick = function () {
+              socket.emit('game_action', { gameId: g.id, action: 'vote', value: choice });
+              playSound('send');
+            };
+            wGrid.appendChild(wb);
+          });
+          card.appendChild(wGrid);
+
+          var wSt = document.createElement('div');
+          if (g.status === 'playing') {
+            wSt.className = 'game-status-text';
+            wSt.textContent = g.myVote ? t('gameWaitPartner') : (g.partnerVoted ? t('gamePartnerReady') : '');
+          } else {
+            var matched = g.myVote === g.partnerVote;
+            wSt.className = 'game-status-text ' + (matched ? 'win' : 'draw');
+            wSt.textContent = matched ? t('wyrMatched') : t('wyrDifferent');
+          }
+          card.appendChild(wSt);
+
+          if (g.status === 'done' && chatActive) {
+            var ag3 = document.createElement('button');
+            ag3.type = 'button';
+            ag3.className = 'btn btn-soft-pink';
+            ag3.style.minHeight = '36px'; ag3.style.marginTop = '10px'; ag3.style.width = '100%';
+            ag3.textContent = t('gameNextQ');
+            ag3.onclick = function () { socket.emit('game_action', { gameId: g.id, action: 'rematch' }); };
+            card.appendChild(ag3);
+          }
+        }
+
+        if (isNew) {
+          $('chatMessages').appendChild(card);
+          scrollChatToBottom();
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
 
       function openChatScreen(partner, isDirect) {
         closeChatMoreMenu();
@@ -5144,12 +6208,13 @@ function hasActiveAdvFilters() {
             editBtn.onclick = function () {
               if (!chatActive) return;
               var cur = row.querySelector('.msg-text-body') ? row.querySelector('.msg-text-body').textContent : msg.content;
-              var updated = prompt(t('editPrompt'), cur);
-              if (updated && updated.trim() && updated.trim() !== cur) {
-                var clean = updated.trim().slice(0, 1500);
-                updateEditedMessageInDOM(msg.id, clean);
-                socket.emit('edit_message', { messageId: msg.id, newContent: clean });
-              }
+              openEditMsgModal(cur, function (updated) {
+                if (updated && updated !== cur) {
+                  var clean = updated.slice(0, 1500);
+                  updateEditedMessageInDOM(msg.id, clean);
+                  socket.emit('edit_message', { messageId: msg.id, newContent: clean });
+                }
+              });
             };
             footer.appendChild(editBtn);
           }
