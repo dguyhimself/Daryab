@@ -6277,6 +6277,91 @@ function hasActiveAdvFilters() {
         $('onlineCountNum').textContent = count || 1;
       });
 
+      socket.on('searching', function () {
+        if (!isSearching) {
+          isSearching = true;
+          updateMatchUI();
+        }
+      });
+
+      socket.on('search_cancelled', function () {
+        if (isSearching) {
+          isSearching = false;
+          updateMatchUI();
+        }
+      });
+
+      socket.on('chat_resumed', function (data) {
+        if (!data || !data.partner) return;
+        isSearching = false;
+        updateMatchUI();
+        currentPartner = data.partner;
+        partnerLiked = Boolean(data.likedInCurrentChat);
+        likedPostIdsLocal = new Set(Array.isArray(data.likedPostIds) ? data.likedPostIds : []);
+        chatActive = true;
+        replyState = null;
+
+        openChatScreen(currentPartner, Boolean(data.isDirect));
+
+        if (Array.isArray(data.messages)) {
+          data.messages.forEach(function (m) {
+            appendMessage(m, m.sender || 'partner');
+            if (m.deleted) {
+              markMessageDeletedInDOM(m.id);
+            } else {
+              if (m.viewOnce && m.viewOnceOpened) {
+                var r = document.querySelector('[data-msg-id="' + m.id + '"]');
+                var pill = r ? r.querySelector('.view-once-pill') : null;
+                if (pill) {
+                  pill.classList.add('is-opened');
+                  var lbl = pill.querySelector('.vo-label');
+                  if (lbl) lbl.textContent = t('viewOnceOpenedLbl');
+                }
+              }
+              if (m.edited) updateEditedMessageInDOM(m.id, m.content);
+              if (m.seen && m.sender === 'me') {
+                var r2 = document.querySelector('[data-msg-id="' + m.id + '"]');
+                var ticks = r2 ? r2.querySelector('.seen-ticks') : null;
+                if (ticks) {
+                  ticks.classList.add('seen');
+                  ticks.innerHTML = '<svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="18 6 7 17 2 12"/><polyline points="22 6 11 17 9 15"/></svg>';
+                }
+              }
+              if (m.reaction) applyReactionToDOM(m.id, m.reaction);
+            }
+          });
+        }
+
+        if (data.activeGame) {
+          renderGameCard(data.activeGame);
+        }
+      });
+
+      socket.on('sync_self_message', function (msg) {
+        if (!chatActive || !msg) return;
+        appendMessage(msg, 'me');
+      });
+
+      socket.on('self_viewed_once', function (data) {
+        if (!data || !data.messageId) return;
+        var row = document.querySelector('[data-msg-id="' + data.messageId + '"]');
+        if (!row) return;
+        var pill = row.querySelector('.view-once-pill');
+        if (pill) {
+          pill.classList.add('is-opened');
+          var lbl = pill.querySelector('.vo-label');
+          if (lbl) lbl.textContent = t('viewOnceOpenedLbl');
+        }
+      });
+
+      socket.on('self_chat_ended', function () {
+        stopVoiceRecording(true);
+        endCallCleanup(false);
+        chatActive = false;
+        $('chatView').classList.add('hidden');
+        closeViewOnceViewer();
+      });
+
       socket.on('match_found', function (data) {
         isSearching = false;
         updateMatchUI();
@@ -6489,6 +6574,11 @@ function hasActiveAdvFilters() {
         var code = data && data.code;
         if (code === 'PARTNER_BUSY') showToast(t('inviteBusyToast'));
         else showToast(t('inviteUnavailToast'));
+      });
+
+      socket.on('direct_invite_handled', function () {
+        $('incomingInviteModal').classList.add('hidden');
+        incomingInviteData = null;
       });
 
       socket.on('incoming_direct_invite', function (data) {
@@ -7084,6 +7174,7 @@ function hasActiveAdvFilters() {
       }
 
       function appendMessage(msg, sender) {
+        if (msg && msg.id && document.querySelector('[data-msg-id="' + msg.id + '"]')) return;
         var ice = $('icebreakersBox');
         if (ice && ice.parentNode) ice.parentNode.removeChild(ice);
 
@@ -7966,6 +8057,12 @@ function hasActiveAdvFilters() {
         if (code === 'CALLS_DISABLED') showToast(t('partnerCallsDisabled'));
         else if (code === 'BUSY') showToast(t('callBusyToast'));
         else if (code === 'RATE_LIMITED') showToast(t('callRateLimitToast'));
+      });
+
+      socket.on('call_incoming_handled', function () {
+        stopRingtoneLoop();
+        pendingIncomingCall = null;
+        $('incomingCallModal').classList.add('hidden');
       });
 
       socket.on('call_incoming', function (data) {
