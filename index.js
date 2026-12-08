@@ -93,6 +93,11 @@ const userSchema = new mongoose.Schema({
   job: { type: String, default: 'other', maxlength: 40 },
   mood: { type: String, default: 'chatting', maxlength: 40 },
   allowCalls: { type: Boolean, default: true },
+  banner: { type: String, default: '' },
+  bannerPreset: { type: String, default: 'classic', maxlength: 30 },
+  profileTheme: { type: String, default: 'classic', maxlength: 30 },
+  avatarFrame: { type: String, default: 'none', maxlength: 30 },
+  customStatus: { type: String, default: '', maxlength: 60 },
   bio: { type: String, default: '', maxlength: 250 },
   tags: { type: [String], default: [] },
   avatar: { type: String, default: '' },
@@ -410,6 +415,23 @@ function sanitizeWalletInventory(raw) {
   return base;
 }
 
+const VALID_BANNER_PRESETS = new Set(['classic', 'sunset', 'aurora', 'ocean', 'emerald', 'midnight', 'gold']);
+const VALID_PROFILE_THEMES = new Set(['classic', 'violet', 'ocean', 'emerald', 'amber', 'crimson']);
+const VALID_AVATAR_FRAMES = new Set(['none', 'rose', 'ocean', 'violet', 'emerald', 'gold', 'prism']);
+
+function isAvatarFrameUnlocked(frameId, profileObj) {
+  if (!frameId || frameId === 'none' || frameId === 'rose' || frameId === 'ocean') return true;
+  const lvl = (profileObj && profileObj.gamification && profileObj.gamification.level) || 1;
+  const badges = (profileObj && profileObj.gamification && profileObj.gamification.badges) || [];
+  const verified = Boolean(profileObj && profileObj.isVerified);
+
+  if (frameId === 'violet') return lvl >= 2;
+  if (frameId === 'emerald') return lvl >= 3;
+  if (frameId === 'gold') return lvl >= 5 || verified;
+  if (frameId === 'prism') return lvl >= 7 || badges.indexOf('dedicated') !== -1;
+  return false;
+}
+
 function sanitizeProfileFields(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -422,15 +444,29 @@ function sanitizeProfileFields(raw) {
     safeAvatar = raw.avatar;
   }
 
+  let safeBanner = '';
+  if (typeof raw.banner === 'string' && raw.banner.startsWith('data:image/') && raw.banner.length < 480000) {
+    safeBanner = raw.banner;
+  }
+
+  const bannerPreset = VALID_BANNER_PRESETS.has(raw.bannerPreset) ? raw.bannerPreset : 'classic';
+  const profileTheme = VALID_PROFILE_THEMES.has(raw.profileTheme) ? raw.profileTheme : 'classic';
+  const avatarFrame = VALID_AVATAR_FRAMES.has(raw.avatarFrame) ? raw.avatarFrame : 'none';
+
   return {
     name: sanitizeText(raw.name, 40) || 'Anonymous',
     age: clampInt(raw.age, 18, 99, 20),
     province: sanitizeText(raw.province, 40) || 'kabul',
     job: sanitizeText(raw.job, 40) || 'other',
     mood: sanitizeText(raw.mood, 40) || 'chatting',
+    customStatus: sanitizeText(raw.customStatus, 60),
     bio: sanitizeText(raw.bio, 250),
     tags: safeTags,
-    avatar: safeAvatar
+    avatar: safeAvatar,
+    banner: safeBanner,
+    bannerPreset,
+    profileTheme,
+    avatarFrame
   };
 }
 
@@ -509,9 +545,14 @@ function toPublicProfile(doc) {
     job: doc.job || 'other',
     mood: doc.mood || 'chatting',
     allowCalls: doc.allowCalls !== false,
+    customStatus: doc.customStatus || '',
     bio: doc.bio || '',
     tags: Array.isArray(doc.tags) ? doc.tags : [],
     avatar: doc.avatar || '',
+    banner: doc.banner || '',
+    bannerPreset: doc.bannerPreset || 'classic',
+    profileTheme: doc.profileTheme || 'classic',
+    avatarFrame: doc.avatarFrame || 'none',
     likes: doc.likes || 0,
     receivedGifts: sanitizeGifts(doc.receivedGifts),
     gamification: computeGamification(doc),
@@ -975,6 +1016,7 @@ app.post('/api/admin/users/:uid/sanitize', requireAdmin, async (req, res) => {
 
   try {
     const updateOps = {};
+    if (clearBanner) updateOps.$set = { ...(updateOps.$set || {}), banner: '' };
     if (clearAvatar) updateOps.$set = { ...(updateOps.$set || {}), avatar: '' };
     if (clearBio) updateOps.$set = { ...(updateOps.$set || {}), bio: '' };
     if (deletePostId) updateOps.$pull = { posts: { id: sanitizeText(String(deletePostId), 50) } };
@@ -1275,7 +1317,7 @@ async function hydrateUserSession(socket, uid) {
         blockedUids: { $ne: uid },
         isBanned: { $ne: true }
       })
-        .select('uid username profileCompleted isVerified allowCalls name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
+        .select('uid username profileCompleted isVerified allowCalls banner bannerPreset profileTheme avatarFrame customStatus name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
         .lean();
 
       savedContacts = contactDocs
@@ -1506,15 +1548,24 @@ io.on('connection', (socket) => {
     const clean = sanitizeProfileFields({ ...user.profile, ...raw });
     if (!clean) return;
 
+    const safeFrame = isAvatarFrameUnlocked(clean.avatarFrame, user.profile)
+      ? clean.avatarFrame
+      : (user.profile.avatarFrame || 'none');
+
     const updates = {
       name: clean.name,
       age: clean.age,
       province: clean.province,
       job: clean.job,
       mood: clean.mood,
+      customStatus: clean.customStatus,
       bio: clean.bio,
       tags: clean.tags,
       avatar: clean.avatar,
+      banner: clean.banner,
+      bannerPreset: clean.bannerPreset,
+      profileTheme: clean.profileTheme,
+      avatarFrame: safeFrame,
       lastSeen: new Date()
     };
 
@@ -2309,7 +2360,7 @@ io.on('connection', (socket) => {
           blockedUids: { $ne: uid },
           isBanned: { $ne: true }
         })
-          .select('uid username profileCompleted isVerified allowCalls name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
+          .select('uid username profileCompleted isVerified allowCalls banner bannerPreset profileTheme avatarFrame customStatus name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
           .lean();
 
         docs.forEach((d) => dbProfiles.set(d.uid, toPublicProfile(d)));
