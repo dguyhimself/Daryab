@@ -36,6 +36,7 @@ function getRtcIceServers() {
   }
   return list;
 }
+
 const MONGODB_URI = process.env.MONGODB_URI || '';
 const AUTH_SECRET = crypto
   .createHash('sha256')
@@ -103,7 +104,7 @@ const userSchema = new mongoose.Schema({
     star: { type: Number, default: 0 },
     crown: { type: Number, default: 0 }
   },
-sentGiftsCount: { type: Number, default: 0 },
+  sentGiftsCount: { type: Number, default: 0 },
   bonusXp: { type: Number, default: 0 },
   wallet: {
     inventory: {
@@ -167,6 +168,66 @@ const reportSchema = new mongoose.Schema({
 
 const User = mongoose.model('User', userSchema);
 const Report = mongoose.model('Report', reportSchema);
+
+// ==================== MULTI-DEVICE LIVE SESSION STATE ====================
+const sessions = new Map(); // uid -> session object
+const socketToUid = new Map(); // socket.id -> uid
+const queue = []; // array of uids
+const pendingInvites = new Map(); // targetUid -> { fromUid, createdAt }
+const VALID_GIFTS = new Set(['flower', 'coffee', 'gem', 'star', 'crown']);
+
+function getOrCreateSession(uid) {
+  let session = sessions.get(uid);
+  if (!session) {
+    session = {
+      uid,
+      sockets: new Set(),
+      profile: null,
+      partnerUid: null,
+      lastPartnerUid: null,
+      isDirectChat: false,
+      likedInCurrentChat: false,
+      likedPostIds: new Set(),
+      inQueue: false,
+      filters: sanitizeFilters({}),
+      blockedUids: new Set(),
+      msgTimestamps: [],
+      recentMessages: [],
+      chatMessages: [],
+      lastSearchAt: 0,
+      activeGame: null,
+      lastGameAt: 0,
+      activeCall: null,
+      lastCallAt: 0,
+      callCooldownUntil: 0,
+      unopenedViewOnceIds: new Set()
+    };
+    sessions.set(uid, session);
+  }
+  return session;
+}
+
+function isUserOnline(uid) {
+  const s = sessions.get(uid);
+  return Boolean(s && s.sockets.size > 0);
+}
+
+function getOnlineUserCount() {
+  let count = 0;
+  for (const s of sessions.values()) {
+    if (s.sockets.size > 0) count++;
+  }
+  return count;
+}
+
+function emitToUid(uid, event, payload, exceptSocketId = null) {
+  const s = sessions.get(uid);
+  if (!s) return;
+  for (const sid of s.sockets) {
+    if (exceptSocketId && sid === exceptSocketId) continue;
+    io.to(sid).emit(event, payload);
+  }
+}
 
 // ==================== SECURITY, AUTH & RATE LIMITING ====================
 app.use(express.json({ limit: '100kb' }));
@@ -423,7 +484,6 @@ function computeGamification(doc) {
     (doc.wallet && doc.wallet.streak) || 0
   );
 
-  // Badges earned naturally from positive behavior (reportCount stays private on server)
   const badges = [];
   if (likes >= 10) badges.push('friendly');
   if (sentGifts >= 3) badges.push('generous');
@@ -497,10 +557,7 @@ async function pushNotification(targetUid, { type, fromName = '', meta = '' }) {
       { uid: targetUid },
       { $push: { notifications: { $each: [item], $position: 0, $slice: 30 } } }
     );
-    const activeSid = uidToSocket.get(targetUid);
-    if (activeSid) {
-      io.to(activeSid).emit('new_notification', { notification: item });
-    }
+    emitToUid(targetUid, 'new_notification', { notification: item });
     return item;
   } catch (err) {
     console.error('pushNotification error:', err.message);
@@ -675,7 +732,7 @@ app.get('/api/admin/stats', requireAdmin, async (req, res) => {
 
     return res.json({
       dbReady: isDbReady(),
-      online: users.size,
+      online: getOnlineUserCount(),
       queue: queue.length,
       totalUsers,
       bannedUsers,
@@ -730,7 +787,7 @@ app.get('/api/admin/reports', requireAdmin, async (req, res) => {
     userDocs.forEach((u) => {
       userMap.set(u.uid, {
         ...u,
-        online: uidToSocket.has(u.uid)
+        online: isUserOnline(u.uid)
       });
     });
 
@@ -828,7 +885,7 @@ app.get('/api/admin/users', requireAdmin, async (req, res) => {
 
     const list = docs.map((d) => ({
       ...d,
-      online: uidToSocket.has(d.uid)
+      online: isUserOnline(d.uid)
     }));
 
     return res.json({
@@ -859,7 +916,6 @@ app.post('/api/admin/users/:uid/ban', requireAdmin, async (req, res) => {
 
     if (!updated) return res.status(404).json({ code: 'USER_NOT_FOUND' });
 
-    // Resolve all pending reports against this user automatically
     await Report.updateMany(
       { reportedUid: targetUid, status: 'pending' },
       {
@@ -872,15 +928,15 @@ app.post('/api/admin/users/:uid/ban', requireAdmin, async (req, res) => {
       }
     );
 
-    // Immediately kick user if currently online
-    const activeSid = uidToSocket.get(targetUid);
-    if (activeSid) {
-      removeFromQueue(activeSid);
-      disconnectPair(activeSid, 'blocked');
-      io.to(activeSid).emit('account_banned', { reason: banReason });
-      const targetSock = io.sockets.sockets.get(activeSid);
-      if (targetSock) {
-        setTimeout(() => targetSock.disconnect(true), 150);
+    // Kick ALL active sockets for this user
+    const session = sessions.get(targetUid);
+    if (session) {
+      removeFromQueue(targetUid);
+      disconnectPair(targetUid, 'blocked');
+      emitToUid(targetUid, 'account_banned', { reason: banReason });
+      for (const sid of Array.from(session.sockets)) {
+        const sock = io.sockets.sockets.get(sid);
+        if (sock) setTimeout(() => sock.disconnect(true), 150);
       }
     }
 
@@ -935,14 +991,10 @@ app.post('/api/admin/users/:uid/sanitize', requireAdmin, async (req, res) => {
 
     if (!doc) return res.status(404).json({ code: 'USER_NOT_FOUND' });
 
-    // Sync live socket if online
-    const activeSid = uidToSocket.get(targetUid);
-    if (activeSid) {
-      const liveUser = users.get(activeSid);
-      if (liveUser) {
-        liveUser.profile = toPublicProfile(doc);
-        io.to(activeSid).emit('profile_updated', { profile: liveUser.profile });
-      }
+    const session = sessions.get(targetUid);
+    if (session && session.sockets.size > 0) {
+      session.profile = toPublicProfile(doc);
+      emitToUid(targetUid, 'profile_updated', { profile: session.profile });
     }
 
     return res.json({ user: doc });
@@ -1004,16 +1056,13 @@ app.post('/api/admin/users/:uid/verify', requireAdmin, async (req, res) => {
       await pushNotification(targetUid, { type: 'verify_rejected' });
     }
 
-    const activeSid = uidToSocket.get(targetUid);
-    if (activeSid) {
-      const liveUser = users.get(activeSid);
-      if (liveUser) {
-        liveUser.profile = toPublicProfile(doc);
-        io.to(activeSid).emit('profile_updated', {
-          profile: liveUser.profile,
-          verifiedNow: action === 'approve'
-        });
-      }
+    const session = sessions.get(targetUid);
+    if (session && session.sockets.size > 0) {
+      session.profile = toPublicProfile(doc);
+      emitToUid(targetUid, 'profile_updated', {
+        profile: session.profile,
+        verifiedNow: action === 'approve'
+      });
     }
 
     return res.json({ user: doc });
@@ -1022,19 +1071,12 @@ app.post('/api/admin/users/:uid/verify', requireAdmin, async (req, res) => {
   }
 });
 
-// ==================== LIVE STATE & SPA ROUTES ====================
-const users = new Map();
-const uidToSocket = new Map();
-const queue = [];
-const pendingInvites = new Map();
-
-const VALID_GIFTS = new Set(['flower', 'coffee', 'gem', 'star', 'crown']);
-
+// ==================== SPA & HEALTH ROUTES ====================
 app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     db: isDbReady() ? 'connected' : 'disconnected',
-    online: users.size,
+    online: getOnlineUserCount(),
     queue: queue.length
   });
 });
@@ -1051,52 +1093,56 @@ app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-function removeFromQueue(socketId) {
-  const idx = queue.indexOf(socketId);
+// ==================== MATCHING & SESSION HELPERS ====================
+function removeFromQueue(uid) {
+  const idx = queue.indexOf(uid);
   if (idx !== -1) queue.splice(idx, 1);
-  const user = users.get(socketId);
+  const user = sessions.get(uid);
   if (user) user.inQueue = false;
 }
 
 function broadcastOnlineCount() {
-  io.emit('online_count', users.size);
+  io.emit('online_count', getOnlineUserCount());
 }
 
-function disconnectPair(socketId, reason = 'left') {
-  const user = users.get(socketId);
-  if (!user || !user.partnerId) return;
+function disconnectPair(uid, reason = 'left', exceptSocketId = null) {
+  const user = sessions.get(uid);
+  if (!user || !user.partnerUid) return;
 
-  const partnerId = user.partnerId;
-  const partner = users.get(partnerId);
+  const partnerUid = user.partnerUid;
+  const partner = sessions.get(partnerUid);
 
-  user.lastPartnerId = partnerId;
-  user.partnerId = null;
+  user.lastPartnerUid = partnerUid;
+  user.partnerUid = null;
+  user.isDirectChat = false;
   user.likedInCurrentChat = false;
   user.likedPostIds.clear();
   user.recentMessages = [];
+  user.chatMessages = [];
   user.activeGame = null;
   user.activeCall = null;
   user.unopenedViewOnceIds.clear();
 
+  emitToUid(uid, 'self_chat_ended', { reason }, exceptSocketId);
+
   if (partner) {
-    partner.lastPartnerId = socketId;
-    partner.partnerId = null;
+    partner.lastPartnerUid = uid;
+    partner.partnerUid = null;
+    partner.isDirectChat = false;
     partner.likedInCurrentChat = false;
     partner.likedPostIds.clear();
     partner.recentMessages = [];
+    partner.chatMessages = [];
     partner.activeGame = null;
     partner.activeCall = null;
     partner.unopenedViewOnceIds.clear();
-    io.to(partnerId).emit('partner_disconnected', { reason });
+    emitToUid(partnerUid, 'partner_disconnected', { reason });
   }
 }
 
 function isBlockedBetween(userA, userB) {
   if (!userA || !userB) return true;
-  if (userA.blockedSockets.has(userB.id) || userB.blockedSockets.has(userA.id)) return true;
-  if (userA.uid && userB.uid) {
-    if (userA.blockedUids.has(userB.uid) || userB.blockedUids.has(userA.uid)) return true;
-  }
+  if (userA.blockedUids.has(userB.uid) || userB.blockedUids.has(userA.uid)) return true;
   return false;
 }
 
@@ -1121,59 +1167,65 @@ function matchesFilters(filters, targetProfile) {
 
 function canMatch(userA, userB) {
   if (!userA || !userB) return false;
-  if (userA.id === userB.id) return false;
-  if (userA.uid && userB.uid && userA.uid === userB.uid) return false;
+  if (userA.uid === userB.uid) return false;
+  if (userA.sockets.size === 0 || userB.sockets.size === 0) return false;
   if (!userA.profile || !userB.profile) return false;
   if (!userA.profile.profileCompleted || !userB.profile.profileCompleted) return false;
-  if (userA.partnerId || userB.partnerId) return false;
+  if (userA.partnerUid || userB.partnerUid) return false;
   if (isBlockedBetween(userA, userB)) return false;
 
   return matchesFilters(userA.filters, userB.profile) && matchesFilters(userB.filters, userA.profile);
 }
 
 function startPairChat(userA, userB, isDirect = false) {
-  removeFromQueue(userA.id);
-  removeFromQueue(userB.id);
+  removeFromQueue(userA.uid);
+  removeFromQueue(userB.uid);
 
-  userA.partnerId = userB.id;
+  userA.partnerUid = userB.uid;
+  userA.isDirectChat = isDirect;
   userA.likedInCurrentChat = false;
   userA.likedPostIds.clear();
   userA.recentMessages = [];
+  userA.chatMessages = [];
+  userA.activeGame = null;
   userA.unopenedViewOnceIds.clear();
 
-  userB.partnerId = userA.id;
+  userB.partnerUid = userA.uid;
+  userB.isDirectChat = isDirect;
   userB.likedInCurrentChat = false;
   userB.likedPostIds.clear();
   userB.recentMessages = [];
+  userB.chatMessages = [];
+  userB.activeGame = null;
   userB.unopenedViewOnceIds.clear();
 
-  io.to(userA.id).emit('match_found', {
+  emitToUid(userA.uid, 'match_found', {
     partner: userB.profile,
     isDirect
   });
 
-  io.to(userB.id).emit('match_found', {
+  emitToUid(userB.uid, 'match_found', {
     partner: userA.profile,
     isDirect
   });
 }
 
-function attemptMatch(socketId) {
-  const seeker = users.get(socketId);
-  if (!seeker || !seeker.inQueue || seeker.partnerId) return;
+function attemptMatch(uid) {
+  const seeker = sessions.get(uid);
+  if (!seeker || !seeker.inQueue || seeker.partnerUid || seeker.sockets.size === 0) return;
 
   let matchedPartner = null;
   let fallbackPartner = null;
 
   for (let i = 0; i < queue.length; i++) {
-    const candidateId = queue[i];
-    if (candidateId === socketId) continue;
+    const candidateUid = queue[i];
+    if (candidateUid === uid) continue;
 
-    const candidate = users.get(candidateId);
-    if (!candidate || !candidate.inQueue) continue;
+    const candidate = sessions.get(candidateUid);
+    if (!candidate || !candidate.inQueue || candidate.sockets.size === 0) continue;
 
     if (canMatch(seeker, candidate)) {
-      if (seeker.lastPartnerId !== candidate.id && candidate.lastPartnerId !== seeker.id) {
+      if (seeker.lastPartnerUid !== candidate.uid && candidate.lastPartnerUid !== seeker.uid) {
         matchedPartner = candidate;
         break;
       } else if (!fallbackPartner) {
@@ -1192,8 +1244,8 @@ function attemptMatch(socketId) {
 }
 
 async function hydrateUserSession(socket, uid) {
-  const user = users.get(socket.id);
-  if (!user || !isDbReady()) return;
+  const session = sessions.get(uid);
+  if (!session || !isDbReady()) return;
 
   try {
     const doc = await User.findOneAndUpdate(
@@ -1213,30 +1265,28 @@ async function hydrateUserSession(socket, uid) {
       return;
     }
 
-    user.uid = doc.uid;
-    user.profile = toPublicProfile(doc);
-    user.blockedUids = new Set(Array.isArray(doc.blockedUids) ? doc.blockedUids : []);
-    uidToSocket.set(doc.uid, socket.id);
+    session.profile = toPublicProfile(doc);
+    session.blockedUids = new Set(Array.isArray(doc.blockedUids) ? doc.blockedUids : []);
 
     let savedContacts = [];
     if (Array.isArray(doc.savedUids) && doc.savedUids.length > 0) {
       const contactDocs = await User.find({
         uid: { $in: doc.savedUids.slice(0, 100) },
-        blockedUids: { $ne: user.uid },
+        blockedUids: { $ne: uid },
         isBanned: { $ne: true }
       })
         .select('uid username profileCompleted isVerified allowCalls name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
         .lean();
 
       savedContacts = contactDocs
-        .filter((c) => !user.blockedUids.has(c.uid))
+        .filter((c) => !session.blockedUids.has(c.uid))
         .map((c) => toPublicProfile(c));
     }
 
     socket.emit('profile_synced', {
       rtcIceServers: getRtcIceServers(),
       notifications: Array.isArray(doc.notifications) ? doc.notifications : [],
-      profile: user.profile,
+      profile: session.profile,
       wallet: {
         inventory: sanitizeWalletInventory(doc.wallet && doc.wallet.inventory),
         lastDailyClaim: (doc.wallet && doc.wallet.lastDailyClaim) || 0,
@@ -1244,8 +1294,48 @@ async function hydrateUserSession(socket, uid) {
         maxStreak: (doc.wallet && doc.wallet.maxStreak) || 0
       },
       savedContacts,
-      blockedUids: Array.from(user.blockedUids)
+      blockedUids: Array.from(session.blockedUids)
     });
+
+    // Sync active search or live chatroom onto this newly opened device
+    if (session.inQueue) {
+      socket.emit('searching');
+    } else if (session.partnerUid) {
+      const partner = sessions.get(session.partnerUid);
+      if (partner && partner.profile) {
+        socket.emit('chat_resumed', {
+          partner: partner.profile,
+          isDirect: Boolean(session.isDirectChat),
+          likedInCurrentChat: Boolean(session.likedInCurrentChat),
+          likedPostIds: Array.from(session.likedPostIds),
+          messages: session.chatMessages.map((m) => ({
+            id: m.id,
+            sender: m.senderUid === uid ? 'me' : 'partner',
+            type: m.type,
+            content: m.deleted || (m.viewOnce && m.viewOnceOpened) ? '' : m.content,
+            viewOnce: Boolean(m.viewOnce),
+            viewOnceOpened: Boolean(m.viewOnceOpened),
+            duration: m.duration || 0,
+            replyTo: m.replyTo
+              ? {
+                  id: m.replyTo.id,
+                  sender: m.replyTo.senderUid === uid ? 'me' : 'partner',
+                  preview: m.replyTo.preview,
+                  type: m.replyTo.type
+                }
+              : null,
+            timestamp: m.timestamp,
+            edited: Boolean(m.edited),
+            deleted: Boolean(m.deleted),
+            seen: Boolean(m.seen),
+            reaction: m.reaction || ''
+          })),
+          activeGame: session.activeGame
+            ? buildGamePayload(session.activeGame, uid, session.partnerUid)
+            : null
+        });
+      }
+    }
   } catch (err) {
     console.error('hydrateUserSession DB error:', err.message);
   }
@@ -1262,8 +1352,7 @@ io.use((socket, next) => {
   next();
 });
 
-// ==================== SOCKET HANDLERS ====================
-
+// ==================== MINI-GAME HELPERS ====================
 const TTT_WIN_LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -1317,43 +1406,20 @@ function buildGamePayload(game, viewerUid, partnerUid) {
 
 function emitGameUpdate(userA, userB, game) {
   if (!userA || !userB || !game) return;
-  io.to(userA.id).emit('game_update', {
+  emitToUid(userA.uid, 'game_update', {
     game: buildGamePayload(game, userA.uid, userB.uid)
   });
-  io.to(userB.id).emit('game_update', {
+  emitToUid(userB.uid, 'game_update', {
     game: buildGamePayload(game, userB.uid, userA.uid)
   });
 }
+
+// ==================== SOCKET HANDLERS ====================
 io.on('connection', (socket) => {
   const uid = socket.authUid;
-
-  const prevSocketId = uidToSocket.get(uid);
-  if (prevSocketId && prevSocketId !== socket.id) {
-    removeFromQueue(prevSocketId);
-  }
-
-  users.set(socket.id, {
-    id: socket.id,
-    uid,
-    profile: null,
-    partnerId: null,
-    lastPartnerId: null,
-    likedInCurrentChat: false,
-    likedPostIds: new Set(),
-    inQueue: false,
-    filters: sanitizeFilters({}),
-    blockedSockets: new Set(),
-    blockedUids: new Set(),
-    msgTimestamps: [],
-    recentMessages: [],
-    lastSearchAt: 0,
-    activeGame: null,
-    lastGameAt: 0,
-    activeCall: null,
-    lastCallAt: 0,
-    callCooldownUntil: 0,
-    unopenedViewOnceIds: new Set(),
-  });
+  const session = getOrCreateSession(uid);
+  session.sockets.add(socket.id);
+  socketToUid.set(socket.id, uid);
 
   broadcastOnlineCount();
   hydrateUserSession(socket, uid);
@@ -1391,7 +1457,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('complete_onboarding', async (raw) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !isDbReady()) return;
 
     const clean = sanitizeProfileFields(raw);
@@ -1419,7 +1485,7 @@ io.on('connection', (socket) => {
 
       if (!doc) return;
       user.profile = toPublicProfile(doc);
-      socket.emit('profile_synced', {
+      emitToUid(uid, 'profile_synced', {
         profile: user.profile,
         wallet: {
           inventory: sanitizeWalletInventory(doc.wallet && doc.wallet.inventory),
@@ -1434,7 +1500,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('update_profile', async (raw) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile || !raw || typeof raw !== 'object') return;
 
     const clean = sanitizeProfileFields({ ...user.profile, ...raw });
@@ -1461,19 +1527,19 @@ io.on('connection', (socket) => {
         ).lean();
         if (doc) {
           user.profile = toPublicProfile(doc);
-          socket.emit('profile_updated', { profile: user.profile });
+          emitToUid(uid, 'profile_updated', { profile: user.profile });
           return;
         }
       }
       user.profile = { ...user.profile, ...updates };
-      socket.emit('profile_updated', { profile: user.profile });
+      emitToUid(uid, 'profile_updated', { profile: user.profile });
     } catch (err) {
       console.error('update_profile DB error:', err.message);
     }
   });
 
-socket.on('request_verification', async (data = {}) => {
-    const user = users.get(socket.id);
+  socket.on('request_verification', async (data = {}) => {
+    const user = sessions.get(uid);
     if (!user || !user.profile || !user.profile.profileCompleted || !isDbReady()) return;
     if (user.profile.isVerified || user.profile.verificationStatus === 'pending') return;
 
@@ -1506,14 +1572,14 @@ socket.on('request_verification', async (data = {}) => {
 
       if (!doc) return;
       user.profile = toPublicProfile(doc);
-      socket.emit('verification_requested', { profile: user.profile });
+      emitToUid(uid, 'verification_requested', { profile: user.profile });
     } catch (err) {
       console.error('request_verification DB error:', err.message);
     }
   });
 
-socket.on('create_post', async (data = {}) => {
-    const user = users.get(socket.id);
+  socket.on('create_post', async (data = {}) => {
+    const user = sessions.get(uid);
     if (!user || !user.profile) return;
     if ((user.profile.posts || []).length >= 6) return;
 
@@ -1543,7 +1609,7 @@ socket.on('create_post', async (data = {}) => {
       } else {
         user.profile.posts = [newPost, ...(user.profile.posts || [])].slice(0, 6);
       }
-      socket.emit('post_created', {
+      emitToUid(uid, 'post_created', {
         posts: user.profile.posts,
         gamification: user.profile.gamification
       });
@@ -1553,7 +1619,7 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('delete_post', async (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile) return;
     const postId = sanitizeText(String(data.postId || ''), 50);
     if (!postId) return;
@@ -1569,7 +1635,7 @@ socket.on('create_post', async (data = {}) => {
       } else {
         user.profile.posts = (user.profile.posts || []).filter((p) => p.id !== postId);
       }
-      socket.emit('post_deleted', {
+      emitToUid(uid, 'post_deleted', {
         posts: user.profile.posts,
         gamification: user.profile.gamification
       });
@@ -1579,7 +1645,7 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('claim_daily_gift', async () => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile || !isDbReady()) return;
 
     try {
@@ -1633,7 +1699,7 @@ socket.on('create_post', async (data = {}) => {
 
       user.profile = toPublicProfile(updated);
 
-      socket.emit('wallet_updated', {
+      emitToUid(uid, 'wallet_updated', {
         wallet: {
           inventory: sanitizeWalletInventory(updated.wallet && updated.wallet.inventory),
           lastDailyClaim: updated.wallet.lastDailyClaim,
@@ -1649,8 +1715,9 @@ socket.on('create_post', async (data = {}) => {
       console.error('claim_daily_gift DB error:', err.message);
     }
   });
+
   socket.on('find_match', (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile || !user.profile.profileCompleted) {
       socket.emit('error_msg', { code: 'NO_PROFILE' });
       return;
@@ -1660,38 +1727,38 @@ socket.on('create_post', async (data = {}) => {
     if (now - user.lastSearchAt < 1500) return;
     user.lastSearchAt = now;
 
-    if (user.partnerId) disconnectPair(socket.id, 'left');
-    removeFromQueue(socket.id);
+    if (user.partnerUid) disconnectPair(uid, 'left');
+    removeFromQueue(uid);
 
     user.filters = sanitizeFilters(data);
     user.inQueue = true;
-    queue.push(socket.id);
+    queue.push(uid);
 
-    socket.emit('searching');
-    attemptMatch(socket.id);
+    emitToUid(uid, 'searching');
+    attemptMatch(uid);
   });
 
   socket.on('expand_match_search', () => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile || !user.profile.profileCompleted) return;
-    if (user.partnerId) return;
+    if (user.partnerUid) return;
 
     user.filters = sanitizeFilters({});
     if (!user.inQueue) {
       user.inQueue = true;
-      queue.push(socket.id);
+      queue.push(uid);
     }
-    attemptMatch(socket.id);
+    attemptMatch(uid);
   });
 
   socket.on('cancel_search', () => {
-    removeFromQueue(socket.id);
-    socket.emit('search_cancelled');
+    removeFromQueue(uid);
+    emitToUid(uid, 'search_cancelled');
   });
 
   socket.on('send_message', (payload) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !payload || typeof payload !== 'object') return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !payload || typeof payload !== 'object') return;
 
     const now = Date.now();
     user.msgTimestamps = user.msgTimestamps.filter((ts) => now - ts < 10000);
@@ -1701,7 +1768,7 @@ socket.on('create_post', async (data = {}) => {
     }
     user.msgTimestamps.push(now);
 
-    const partner = users.get(user.partnerId);
+    const partner = sessions.get(user.partnerUid);
     if (!partner) return;
 
     const allowedTypes = ['text', 'image', 'audio'];
@@ -1723,99 +1790,175 @@ socket.on('create_post', async (data = {}) => {
       content = payload.content;
     }
 
-    let replyTo = null;
+    let partnerReplyTo = null;
+    let selfReplyTo = null;
+    let storedReplyTo = null;
     if (payload.replyTo && typeof payload.replyTo === 'object') {
       const rType = allowedTypes.includes(payload.replyTo.type) ? payload.replyTo.type : 'text';
-      replyTo = {
-        id: sanitizeText(String(payload.replyTo.id || ''), 60),
-        sender: payload.replyTo.sender === 'me' ? 'partner' : 'me',
-        preview: sanitizeText(String(payload.replyTo.preview || ''), 80),
-        type: rType
-      };
+      const rId = sanitizeText(String(payload.replyTo.id || ''), 60);
+      const rPrev = sanitizeText(String(payload.replyTo.preview || ''), 80);
+      const isMe = payload.replyTo.sender === 'me';
+
+      partnerReplyTo = { id: rId, sender: isMe ? 'partner' : 'me', preview: rPrev, type: rType };
+      selfReplyTo = { id: rId, sender: isMe ? 'me' : 'partner', preview: rPrev, type: rType };
+      storedReplyTo = { id: rId, senderUid: isMe ? uid : partner.uid, preview: rPrev, type: rType };
     }
 
-    const messagePacket = {
-      id: sanitizeText(String(payload.id || Date.now()), 60),
+    const msgId = sanitizeText(String(payload.id || Date.now()), 60);
+    const ts = Date.now();
+    const isViewOnce = type === 'image' ? Boolean(payload.viewOnce) : false;
+    const dur = type === 'audio' ? clampInt(payload.duration, 0, 120, 0) : 0;
+
+    const partnerPacket = {
+      id: msgId,
       type,
       content,
-      viewOnce: type === 'image' ? Boolean(payload.viewOnce) : false,
-      duration: type === 'audio' ? clampInt(payload.duration, 0, 120, 0) : 0,
-      replyTo,
-      timestamp: Date.now()
+      viewOnce: isViewOnce,
+      duration: dur,
+      replyTo: partnerReplyTo,
+      timestamp: ts
     };
 
-    if (messagePacket.viewOnce) {
-      partner.unopenedViewOnceIds.add(messagePacket.id);
+    const selfPacket = {
+      id: msgId,
+      type,
+      content,
+      viewOnce: isViewOnce,
+      duration: dur,
+      replyTo: selfReplyTo,
+      timestamp: ts
+    };
+
+    if (isViewOnce) {
+      partner.unopenedViewOnceIds.add(msgId);
     }
+
+    // Store ephemeral in-memory history of this active chat (for multi-device sync, wiped when chat ends)
+    const storedEntry = {
+      id: msgId,
+      senderUid: uid,
+      type,
+      content,
+      viewOnce: isViewOnce,
+      viewOnceOpened: false,
+      duration: dur,
+      replyTo: storedReplyTo,
+      timestamp: ts,
+      edited: false,
+      deleted: false,
+      seen: false,
+      reaction: ''
+    };
+    user.chatMessages.push(storedEntry);
+    if (user.chatMessages.length > 50) user.chatMessages.shift();
+    partner.chatMessages.push(storedEntry);
+    if (partner.chatMessages.length > 50) partner.chatMessages.shift();
 
     // Keep lightweight 8-line text snippet in RAM only (saved only if a Report is filed)
     const snippetEntry = {
-      senderUid: user.uid,
+      senderUid: uid,
       senderName: user.profile ? user.profile.name : 'User',
       text: type === 'text' ? content.slice(0, 180) : `[${type}]`,
-      ts: messagePacket.timestamp
+      ts
     };
     user.recentMessages.push(snippetEntry);
     if (user.recentMessages.length > 8) user.recentMessages.shift();
     partner.recentMessages.push(snippetEntry);
     if (partner.recentMessages.length > 8) partner.recentMessages.shift();
 
-    io.to(partner.id).emit('receive_message', messagePacket);
-    socket.emit('message_ack', { id: messagePacket.id, timestamp: messagePacket.timestamp });
+    emitToUid(partner.uid, 'receive_message', partnerPacket);
+    socket.emit('message_ack', { id: msgId, timestamp: ts });
+    emitToUid(uid, 'sync_self_message', selfPacket, socket.id);
   });
 
   socket.on('message_seen', (data) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !data || typeof data !== 'object') return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !data || typeof data !== 'object') return;
     const messageId = sanitizeText(String(data.messageId || ''), 60);
     if (!messageId) return;
-    io.to(user.partnerId).emit('partner_seen', { messageId });
+
+    const partner = sessions.get(user.partnerUid);
+    if (partner) {
+      const m = partner.chatMessages.find((item) => item.id === messageId);
+      if (m) m.seen = true;
+      emitToUid(partner.uid, 'partner_seen', { messageId });
+    }
   });
+
   socket.on('view_once_opened', (data) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !data || typeof data !== 'object') return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !data || typeof data !== 'object') return;
     const messageId = sanitizeText(String(data.messageId || ''), 60);
     if (!messageId || !user.unopenedViewOnceIds.has(messageId)) return;
 
     user.unopenedViewOnceIds.delete(messageId);
-    io.to(user.partnerId).emit('partner_viewed_once', { messageId });
+    const m = user.chatMessages.find((item) => item.id === messageId);
+    if (m) {
+      m.viewOnceOpened = true;
+      m.content = '';
+    }
+
+    emitToUid(user.partnerUid, 'partner_viewed_once', { messageId });
+    emitToUid(uid, 'self_viewed_once', { messageId }, socket.id);
   });
 
   socket.on('delete_message', (data) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !data || typeof data !== 'object') return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !data || typeof data !== 'object') return;
     const messageId = sanitizeText(String(data.messageId || ''), 60);
     if (!messageId) return;
-    io.to(user.partnerId).emit('message_deleted', { messageId });
+
+    const m = user.chatMessages.find((item) => item.id === messageId);
+    if (m && m.senderUid === uid) {
+      m.deleted = true;
+      m.content = '';
+    }
+
+    emitToUid(user.partnerUid, 'message_deleted', { messageId });
+    emitToUid(uid, 'message_deleted', { messageId }, socket.id);
   });
 
   socket.on('edit_message', (data) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !data || typeof data !== 'object') return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !data || typeof data !== 'object') return;
     const messageId = sanitizeText(String(data.messageId || ''), 60);
     const newContent = sanitizeText(data.newContent, 1500);
     if (!messageId || !newContent) return;
-    io.to(user.partnerId).emit('message_edited', { messageId, newContent });
+
+    const m = user.chatMessages.find((item) => item.id === messageId);
+    if (m && m.senderUid === uid) {
+      m.content = newContent;
+      m.edited = true;
+    }
+
+    emitToUid(user.partnerUid, 'message_edited', { messageId, newContent });
+    emitToUid(uid, 'message_edited', { messageId, newContent }, socket.id);
   });
 
   socket.on('typing', (data) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
-    io.to(user.partnerId).emit('partner_typing', { isTyping: Boolean(data && data.isTyping) });
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
+    emitToUid(user.partnerUid, 'partner_typing', { isTyping: Boolean(data && data.isTyping) });
   });
 
   socket.on('message_reaction', (data) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !data || typeof data !== 'object') return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !data || typeof data !== 'object') return;
     const messageId = sanitizeText(String(data.messageId || ''), 60);
     const emoji = sanitizeText(String(data.emoji || ''), 12);
     if (!messageId || !emoji) return;
-    io.to(user.partnerId).emit('partner_reaction', { messageId, emoji });
+
+    const m = user.chatMessages.find((item) => item.id === messageId);
+    if (m) m.reaction = emoji;
+
+    emitToUid(user.partnerUid, 'partner_reaction', { messageId, emoji });
+    emitToUid(uid, 'partner_reaction', { messageId, emoji }, socket.id);
   });
+
   socket.on('start_game', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
-    const partner = users.get(user.partnerId);
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
+    const partner = sessions.get(user.partnerUid);
     if (!partner) return;
 
     const now = Date.now();
@@ -1873,9 +2016,9 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('game_action', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !user.activeGame) return;
-    const partner = users.get(user.partnerId);
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !user.activeGame) return;
+    const partner = sessions.get(user.partnerUid);
     if (!partner) return;
 
     const game = user.activeGame;
@@ -1972,10 +2115,10 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('like_partner', async () => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || user.likedInCurrentChat) return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || user.likedInCurrentChat) return;
 
-    const partner = users.get(user.partnerId);
+    const partner = sessions.get(user.partnerUid);
     if (!partner || !partner.profile) return;
 
     user.likedInCurrentChat = true;
@@ -1994,11 +2137,11 @@ socket.on('create_post', async (data = {}) => {
       }
     }
 
-    socket.emit('like_confirmed', {
+    emitToUid(uid, 'like_confirmed', {
       partnerLikes: partner.profile.likes,
       partnerGamification: partner.profile.gamification
     });
-    io.to(partner.id).emit('profile_liked', {
+    emitToUid(partner.uid, 'profile_liked', {
       totalLikes: partner.profile.likes,
       gamification: partner.profile.gamification,
       fromName: user.profile ? user.profile.name : ''
@@ -2007,12 +2150,12 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('like_partner_post', async (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
     const postId = sanitizeText(String(data.postId || ''), 50);
     if (!postId || user.likedPostIds.has(postId)) return;
 
-    const partner = users.get(user.partnerId);
+    const partner = sessions.get(user.partnerUid);
     if (!partner || !partner.profile || !Array.isArray(partner.profile.posts)) return;
 
     const post = partner.profile.posts.find((p) => p.id === postId);
@@ -2032,8 +2175,8 @@ socket.on('create_post', async (data = {}) => {
       }
     }
 
-    socket.emit('partner_post_liked', { postId, likes: post.likes });
-    io.to(partner.id).emit('my_post_liked', {
+    emitToUid(uid, 'partner_post_liked', { postId, likes: post.likes });
+    emitToUid(partner.uid, 'my_post_liked', {
       postId,
       likes: post.likes,
       fromName: user.profile ? user.profile.name : ''
@@ -2042,17 +2185,17 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('send_gift', async (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
 
     const giftId = typeof data.giftId === 'string' ? data.giftId.trim() : '';
     if (!VALID_GIFTS.has(giftId)) return;
 
-    const partner = users.get(user.partnerId);
+    const partner = sessions.get(user.partnerUid);
     if (!partner || !partner.profile) return;
 
     try {
-        if (isDbReady()) {
+      if (isDbReady()) {
         const invPath = `wallet.inventory.${giftId}`;
         const senderUpdated = await User.findOneAndUpdate(
           { uid, [invPath]: { $gte: 1 } },
@@ -2078,7 +2221,7 @@ socket.on('create_post', async (data = {}) => {
           partner.profile = toPublicProfile(partnerUpdated);
         }
 
-        socket.emit('wallet_updated', {
+        emitToUid(uid, 'wallet_updated', {
           wallet: {
             inventory: sanitizeWalletInventory(senderUpdated.wallet && senderUpdated.wallet.inventory),
             lastDailyClaim: (senderUpdated.wallet && senderUpdated.wallet.lastDailyClaim) || 0,
@@ -2090,33 +2233,33 @@ socket.on('create_post', async (data = {}) => {
         });
       }
 
-      socket.emit('gift_sent', {
+      emitToUid(uid, 'gift_sent', {
         giftId,
         partnerGifts: partner.profile.receivedGifts,
         partnerGamification: partner.profile.gamification
       });
 
-      io.to(partner.id).emit('receive_gift', {
+      emitToUid(partner.uid, 'receive_gift', {
         giftId,
         fromName: user.profile ? user.profile.name : '',
         totalGifts: partner.profile.receivedGifts,
         gamification: partner.profile.gamification
       });
       pushNotification(partner.uid, {
-      type: 'gift',
-      fromName: user.profile ? user.profile.name : '',
-      meta: giftId
-    });
+        type: 'gift',
+        fromName: user.profile ? user.profile.name : '',
+        meta: giftId
+      });
     } catch (err) {
       console.error('send_gift DB error:', err.message);
     }
   });
 
   socket.on('save_partner', async () => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
 
-    const partner = users.get(user.partnerId);
+    const partner = sessions.get(user.partnerUid);
     if (!partner || !partner.profile) return;
     if (isBlockedBetween(user, partner)) return;
 
@@ -2128,8 +2271,8 @@ socket.on('create_post', async (data = {}) => {
       }
     }
 
-    socket.emit('partner_saved', { contact: partner.profile });
-    io.to(partner.id).emit('partner_saved_you', {
+    emitToUid(uid, 'partner_saved', { contact: partner.profile });
+    emitToUid(partner.uid, 'partner_saved_you', {
       fromUid: uid,
       fromName: user.profile ? user.profile.name : ''
     });
@@ -2137,7 +2280,7 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('remove_saved_contact', async (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user) return;
     const targetUid = sanitizeUid(data.targetUid, '');
     if (!targetUid) return;
@@ -2152,7 +2295,7 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('check_saved_status', async (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user) return;
     const uids = Array.isArray(data.uids) ? data.uids.slice(0, 50) : [];
     const cleanUids = uids.map((u) => sanitizeUid(u, '')).filter((u) => u && !user.blockedUids.has(u));
@@ -2166,7 +2309,7 @@ socket.on('create_post', async (data = {}) => {
           blockedUids: { $ne: uid },
           isBanned: { $ne: true }
         })
-          .select('uid username profileCompleted isVerified name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
+          .select('uid username profileCompleted isVerified allowCalls name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
           .lean();
 
         docs.forEach((d) => dbProfiles.set(d.uid, toPublicProfile(d)));
@@ -2176,13 +2319,12 @@ socket.on('create_post', async (data = {}) => {
     }
 
     cleanUids.forEach((targetUid) => {
-      const targetSocketId = uidToSocket.get(targetUid);
-      const targetUser = targetSocketId ? users.get(targetSocketId) : null;
+      const targetUser = sessions.get(targetUid);
       const dbProf = dbProfiles.get(targetUid);
 
-      if (targetUser && targetUser.profile && !isBlockedBetween(user, targetUser)) {
+      if (targetUser && targetUser.sockets.size > 0 && targetUser.profile && !isBlockedBetween(user, targetUser)) {
         statuses[targetUid] = {
-          state: targetUser.partnerId ? 'busy' : 'online',
+          state: targetUser.partnerUid ? 'busy' : 'online',
           profile: targetUser.profile
         };
       } else if (dbProf) {
@@ -2199,37 +2341,35 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('request_direct_chat', (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile) return;
 
     const targetUid = sanitizeUid(data.targetUid, '');
     if (!targetUid || targetUid === uid) return;
 
-    if (user.partnerId) {
+    if (user.partnerUid) {
       socket.emit('direct_chat_error', { code: 'YOU_BUSY' });
       return;
     }
 
-    const targetSocketId = uidToSocket.get(targetUid);
-    const targetUser = targetSocketId ? users.get(targetSocketId) : null;
+    const targetUser = sessions.get(targetUid);
 
-    if (!targetUser || !targetUser.profile || isBlockedBetween(user, targetUser)) {
+    if (!targetUser || targetUser.sockets.size === 0 || !targetUser.profile || isBlockedBetween(user, targetUser)) {
       socket.emit('direct_chat_error', { code: 'UNAVAILABLE' });
       return;
     }
 
-    if (targetUser.partnerId) {
+    if (targetUser.partnerUid) {
       socket.emit('direct_chat_error', { code: 'PARTNER_BUSY' });
       return;
     }
 
     pendingInvites.set(targetUid, {
       fromUid: uid,
-      fromSocketId: socket.id,
       createdAt: Date.now()
     });
 
-    io.to(targetUser.id).emit('incoming_direct_invite', {
+    emitToUid(targetUid, 'incoming_direct_invite', {
       fromUid: uid,
       fromProfile: user.profile
     });
@@ -2239,7 +2379,7 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('respond_direct_invite', (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile) return;
 
     const fromUid = sanitizeUid(data.fromUid, '');
@@ -2249,16 +2389,18 @@ socket.on('create_post', async (data = {}) => {
     if (!invite || invite.fromUid !== fromUid) return;
     pendingInvites.delete(uid);
 
-    const requester = users.get(invite.fromSocketId);
-    if (!requester || requester.uid !== fromUid || isBlockedBetween(user, requester)) return;
+    emitToUid(uid, 'direct_invite_handled', {}, socket.id);
+
+    const requester = sessions.get(fromUid);
+    if (!requester || requester.sockets.size === 0 || isBlockedBetween(user, requester)) return;
 
     if (!accept) {
-      io.to(requester.id).emit('direct_invite_declined', { byName: user.profile.name });
+      emitToUid(requester.uid, 'direct_invite_declined', { byName: user.profile.name });
       return;
     }
 
-    if (user.partnerId || requester.partnerId) {
-      io.to(requester.id).emit('direct_chat_error', { code: 'PARTNER_BUSY' });
+    if (user.partnerUid || requester.partnerUid) {
+      emitToUid(requester.uid, 'direct_chat_error', { code: 'PARTNER_BUSY' });
       return;
     }
 
@@ -2266,18 +2408,11 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('block_user', async (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user) return;
 
     let targetUid = sanitizeUid(data.targetUid, '');
-
-    if (!targetUid && user.partnerId) {
-      const partner = users.get(user.partnerId);
-      if (partner) {
-        targetUid = partner.uid;
-        user.blockedSockets.add(partner.id);
-      }
-    }
+    if (!targetUid && user.partnerUid) targetUid = user.partnerUid;
 
     if (targetUid && targetUid !== uid) {
       user.blockedUids.add(targetUid);
@@ -2292,31 +2427,25 @@ socket.on('create_post', async (data = {}) => {
         }
       }
 
-      const targetSocketId = uidToSocket.get(targetUid);
-      if (targetSocketId) {
-        user.blockedSockets.add(targetSocketId);
-        io.to(targetSocketId).emit('removed_by_block', { blockerUid: uid });
+      if (isUserOnline(targetUid)) {
+        emitToUid(targetUid, 'removed_by_block', { blockerUid: uid });
       }
     }
 
     const invite = pendingInvites.get(uid);
     if (invite && invite.fromUid === targetUid) pendingInvites.delete(uid);
 
-    if (user.partnerId) {
-      const partner = users.get(user.partnerId);
-      if (!partner || partner.uid === targetUid || user.blockedSockets.has(partner.id)) {
-        disconnectPair(socket.id, 'blocked');
-      }
+    if (user.partnerUid && user.partnerUid === targetUid) {
+      disconnectPair(uid, 'blocked', socket.id);
     }
 
-    socket.emit('user_blocked', { blockedUid: targetUid });
+    emitToUid(uid, 'user_blocked', { blockedUid: targetUid });
   });
 
   socket.on('unblock_all', async () => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user) return;
     user.blockedUids.clear();
-    user.blockedSockets.clear();
     if (isDbReady()) {
       try {
         await User.updateOne({ uid }, { $set: { blockedUids: [] } });
@@ -2327,7 +2456,7 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('set_allow_calls', async (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.profile) return;
     const allow = Boolean(data && data.allowCalls);
 
@@ -2340,16 +2469,16 @@ socket.on('create_post', async (data = {}) => {
       }
     }
 
-    socket.emit('allow_calls_updated', { allowCalls: allow });
-    if (user.partnerId) {
-      io.to(user.partnerId).emit('partner_calls_pref_updated', { allowCalls: allow });
+    emitToUid(uid, 'allow_calls_updated', { allowCalls: allow });
+    if (user.partnerUid) {
+      emitToUid(user.partnerUid, 'partner_calls_pref_updated', { allowCalls: allow });
     }
   });
 
   socket.on('call_invite', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
-    const partner = users.get(user.partnerId);
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
+    const partner = sessions.get(user.partnerUid);
     if (!partner || !partner.profile) return;
 
     if (partner.profile.allowCalls === false) {
@@ -2374,8 +2503,10 @@ socket.on('create_post', async (data = {}) => {
 
     const callObj = {
       id: callId,
+      callerUid: uid,
+      calleeUid: partner.uid,
       callerSid: socket.id,
-      calleeSid: partner.id,
+      calleeSid: null,
       mode,
       status: 'ringing'
     };
@@ -2384,7 +2515,7 @@ socket.on('create_post', async (data = {}) => {
     partner.activeCall = callObj;
 
     socket.emit('call_outgoing', { callId, mode });
-    io.to(partner.id).emit('call_incoming', {
+    emitToUid(partner.uid, 'call_incoming', {
       callId,
       mode,
       fromProfile: user.profile
@@ -2392,40 +2523,47 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('call_response', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !user.activeCall) return;
-    const partner = users.get(user.partnerId);
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid || !user.activeCall) return;
+    const partner = sessions.get(user.partnerUid);
     if (!partner) return;
 
     const call = user.activeCall;
-    if (data.callId !== call.id || call.calleeSid !== socket.id || call.status !== 'ringing') return;
+    if (data.callId !== call.id || call.calleeUid !== uid || call.status !== 'ringing') return;
+
+    emitToUid(uid, 'call_incoming_handled', {}, socket.id);
 
     if (!data.accept) {
       const reason = data.reason === 'busy' ? 'busy' : 'declined';
       user.activeCall = null;
       partner.activeCall = null;
       partner.callCooldownUntil = Date.now() + 12000;
-      io.to(partner.id).emit('call_declined', { callId: call.id, reason });
+      io.to(call.callerSid).emit('call_declined', { callId: call.id, reason });
       return;
     }
 
     call.status = 'active';
-    io.to(partner.id).emit('call_accepted', { callId: call.id, mode: call.mode });
+    call.calleeSid = socket.id;
+    io.to(call.callerSid).emit('call_accepted', { callId: call.id, mode: call.mode });
   });
 
   socket.on('call_end', (data = {}) => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user || !user.activeCall) return;
     if (data && data.callId && data.callId !== user.activeCall.id) return;
 
-    const cid = user.activeCall.id;
+    const call = user.activeCall;
+    const cid = call.id;
     user.activeCall = null;
 
-    if (user.partnerId) {
-      const partner = users.get(user.partnerId);
+    // Close ringing modal on other devices of caller/callee
+    emitToUid(uid, 'call_incoming_handled', {}, socket.id);
+
+    if (user.partnerUid) {
+      const partner = sessions.get(user.partnerUid);
       if (partner) {
         partner.activeCall = null;
-        io.to(partner.id).emit('call_ended', {
+        emitToUid(partner.uid, 'call_ended', {
           callId: cid,
           reason: sanitizeText(String((data && data.reason) || 'ended'), 30)
         });
@@ -2434,52 +2572,58 @@ socket.on('create_post', async (data = {}) => {
   });
 
   socket.on('webrtc_offer', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !user.activeCall || !data.sdp) return;
-    if (data.callId !== user.activeCall.id) return;
-    io.to(user.partnerId).emit('webrtc_offer', { callId: data.callId, sdp: data.sdp });
+    const user = sessions.get(uid);
+    if (!user || !user.activeCall || !data.sdp) return;
+    const call = user.activeCall;
+    if (data.callId !== call.id || call.callerSid !== socket.id || !call.calleeSid) return;
+    io.to(call.calleeSid).emit('webrtc_offer', { callId: data.callId, sdp: data.sdp });
   });
 
   socket.on('webrtc_answer', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !user.activeCall || !data.sdp) return;
-    if (data.callId !== user.activeCall.id) return;
-    io.to(user.partnerId).emit('webrtc_answer', { callId: data.callId, sdp: data.sdp });
+    const user = sessions.get(uid);
+    if (!user || !user.activeCall || !data.sdp) return;
+    const call = user.activeCall;
+    if (data.callId !== call.id || call.calleeSid !== socket.id || !call.callerSid) return;
+    io.to(call.callerSid).emit('webrtc_answer', { callId: data.callId, sdp: data.sdp });
   });
 
   socket.on('webrtc_ice', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !user.activeCall || !data.candidate) return;
-    if (data.callId !== user.activeCall.id) return;
-    io.to(user.partnerId).emit('webrtc_ice', { callId: data.callId, candidate: data.candidate });
+    const user = sessions.get(uid);
+    if (!user || !user.activeCall || !data.candidate) return;
+    const call = user.activeCall;
+    if (data.callId !== call.id) return;
+    const targetSid = socket.id === call.callerSid ? call.calleeSid : call.callerSid;
+    if (targetSid) {
+      io.to(targetSid).emit('webrtc_ice', { callId: data.callId, candidate: data.candidate });
+    }
   });
 
   socket.on('call_media_state', (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId || !user.activeCall) return;
-    io.to(user.partnerId).emit('call_media_state', {
-      micMuted: Boolean(data && data.micMuted),
-      camOff: Boolean(data && data.camOff)
-    });
+    const user = sessions.get(uid);
+    if (!user || !user.activeCall) return;
+    const call = user.activeCall;
+    const targetSid = socket.id === call.callerSid ? call.calleeSid : call.callerSid;
+    if (targetSid) {
+      io.to(targetSid).emit('call_media_state', {
+        micMuted: Boolean(data && data.micMuted),
+        camOff: Boolean(data && data.camOff)
+      });
+    }
   });
 
   socket.on('leave_chat', () => {
-    const user = users.get(socket.id);
+    const user = sessions.get(uid);
     if (!user) return;
-    removeFromQueue(socket.id);
-    disconnectPair(socket.id, 'left');
+    removeFromQueue(uid);
+    disconnectPair(uid, 'left', socket.id);
   });
 
   socket.on('report_user', async (data = {}) => {
-    const user = users.get(socket.id);
-    if (!user || !user.partnerId) return;
+    const user = sessions.get(uid);
+    if (!user || !user.partnerUid) return;
 
-    const reportedSocketId = user.partnerId;
-    const partner = users.get(reportedSocketId);
-    const reportedUid = partner ? partner.uid : reportedSocketId;
-
-    user.blockedSockets.add(reportedSocketId);
-    if (reportedUid) user.blockedUids.add(reportedUid);
+    const reportedUid = user.partnerUid;
+    user.blockedUids.add(reportedUid);
 
     const evidenceSnapshot = Array.isArray(user.recentMessages) ? user.recentMessages.slice(-8) : [];
 
@@ -2496,31 +2640,49 @@ socket.on('create_post', async (data = {}) => {
           { uid },
           { $addToSet: { blockedUids: reportedUid }, $pull: { savedUids: reportedUid } }
         );
-        if (partner) {
-          await User.updateOne({ uid: reportedUid }, { $inc: { reportCount: 1 } });
-        }
+        await User.updateOne({ uid: reportedUid }, { $inc: { reportCount: 1 } });
       } catch (err) {
         console.error('report_user DB error:', err.message);
       }
     }
 
-    if (partner) {
-      io.to(partner.id).emit('removed_by_block', { blockerUid: uid });
+    if (isUserOnline(reportedUid)) {
+      emitToUid(reportedUid, 'removed_by_block', { blockerUid: uid });
     }
 
-    disconnectPair(socket.id, 'reported');
-    socket.emit('report_submitted', { blockedUid: reportedUid });
+    disconnectPair(uid, 'reported', socket.id);
+    emitToUid(uid, 'report_submitted', { blockedUid: reportedUid });
   });
 
   socket.on('disconnect', () => {
-    removeFromQueue(socket.id);
-    disconnectPair(socket.id, 'disconnected');
+    socketToUid.delete(socket.id);
+    const user = sessions.get(uid);
+    if (!user) return;
 
-    if (uidToSocket.get(uid) === socket.id) uidToSocket.delete(uid);
-    if (pendingInvites.has(uid)) pendingInvites.delete(uid);
+    user.sockets.delete(socket.id);
 
-    users.delete(socket.id);
-    broadcastOnlineCount();
+    // If the closed device was the one on an active WebRTC call, end the call cleanly
+    if (user.activeCall && (user.activeCall.callerSid === socket.id || user.activeCall.calleeSid === socket.id)) {
+      const cid = user.activeCall.id;
+      const pUid = user.partnerUid;
+      user.activeCall = null;
+      if (pUid) {
+        const partner = sessions.get(pUid);
+        if (partner) {
+          partner.activeCall = null;
+          emitToUid(pUid, 'call_ended', { callId: cid, reason: 'disconnected' });
+        }
+      }
+    }
+
+    // Only leave queue / disconnect chat when ALL devices for this account are closed
+    if (user.sockets.size === 0) {
+      removeFromQueue(uid);
+      disconnectPair(uid, 'disconnected');
+      pendingInvites.delete(uid);
+      sessions.delete(uid);
+      broadcastOnlineCount();
+    }
   });
 });
 
