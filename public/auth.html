@@ -48,24 +48,28 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    html, body {
+html {
+      height: 100%;
+      background: var(--bg);
+    }
+
+    body {
       min-height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: max(16px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
     }
 
     html[lang="fa"] body { font-family: var(--font-fa); }
     html[lang="en"] body { font-family: var(--font-en); }
-
-    body {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: max(18px, env(safe-area-inset-top)) 14px max(22px, env(safe-area-inset-bottom));
-    }
 
     button, input { font-family: inherit; font-size: 16px; color: inherit; outline: none; }
     button { cursor: pointer; border: none; background: none; }
@@ -95,8 +99,8 @@
     .orb {
       position: absolute;
       border-radius: 50%;
-      filter: blur(72px);
-      opacity: 0.34;
+      filter: blur(84px);
+      opacity: 0.22;
       animation: floatOrb 12s ease-in-out infinite alternate;
     }
 
@@ -126,6 +130,7 @@
       z-index: 1;
       width: 100%;
       max-width: 450px;
+      margin: auto;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
@@ -518,14 +523,17 @@
 
     .safety-note {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       gap: 7px;
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 16px;
       text-align: center;
-      line-height: 1.45;
+      line-height: 1.5;
+    }
+    .safety-note .icon {
+      margin-top: 2px;
     }
 
     /* ==================== UNIQUE LOADING & SUCCESS OVERLAY ==================== */
@@ -889,7 +897,7 @@
           btnLogin: 'ورود به حساب',
           btnSignup: 'ساخت حساب کاربری',
           privacyNote: 'شماره تماس شما محرمانه می‌ماند و هرگز به دیگران نمایش داده نمی‌شود.',
-          phLoginId: 'ahmad_kabul یا 0799123456',
+          phLoginId: 'ahmad_kabul / 0799123456',
           phUsername: 'ahmad_kabul',
           phPhone: '0799123456',
           validOk: 'معتبر',
