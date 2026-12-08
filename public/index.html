@@ -2484,6 +2484,216 @@
       color: #FFFFFF;
       box-shadow: 0 10px 26px rgba(239, 68, 68, 0.48);
     }
+    /* ==================== PROFILE CUSTOMIZATION (DISCORD STYLE) ==================== */
+    .profile-cover {
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.2s ease;
+    }
+    .profile-cover.is-clickable { cursor: pointer; }
+    .profile-cover.is-clickable:hover { filter: brightness(1.06); }
+
+    .profile-avatar-main.is-clickable,
+    #modalPartnerAvatar.is-clickable { cursor: pointer; transition: transform 0.16s ease; }
+    .profile-avatar-main.is-clickable:hover,
+    #modalPartnerAvatar.is-clickable:hover { transform: scale(1.04); }
+
+    /* Banner Gradient Presets */
+    .banner-preset-classic {
+      background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.22) 0%, transparent 45%),
+                  radial-gradient(circle at 80% 80%, rgba(139,92,246,0.35) 0%, transparent 50%),
+                  linear-gradient(135deg, #E11D48 0%, #EC4899 52%, #8B5CF6 100%);
+    }
+    .banner-preset-sunset {
+      background: linear-gradient(135deg, #F97316 0%, #EC4899 55%, #7C3AED 100%);
+    }
+    .banner-preset-aurora {
+      background: linear-gradient(135deg, #06B6D4 0%, #3B82F6 50%, #8B5CF6 100%);
+    }
+    .banner-preset-ocean {
+      background: linear-gradient(135deg, #0F172A 0%, #1D4ED8 55%, #06B6D4 100%);
+    }
+    .banner-preset-emerald {
+      background: linear-gradient(135deg, #059669 0%, #10B981 50%, #0EA5E9 100%);
+    }
+    .banner-preset-midnight {
+      background: radial-gradient(circle at 75% 25%, rgba(244,63,94,0.35), transparent 55%),
+                  linear-gradient(135deg, #090D16 0%, #1E1B4B 60%, #312E81 100%);
+    }
+    .banner-preset-gold {
+      background: linear-gradient(135deg, #B45309 0%, #F59E0B 50%, #FDE047 100%);
+    }
+
+    /* Profile Card Accent Themes */
+    .profile-showcase.theme-violet,
+    .modal-card.theme-violet { border-color: rgba(139, 92, 246, 0.35); box-shadow: 0 14px 38px -10px rgba(139, 92, 246, 0.22); }
+    .profile-showcase.theme-ocean,
+    .modal-card.theme-ocean { border-color: rgba(59, 130, 246, 0.35); box-shadow: 0 14px 38px -10px rgba(59, 130, 246, 0.22); }
+    .profile-showcase.theme-emerald,
+    .modal-card.theme-emerald { border-color: rgba(16, 185, 129, 0.35); box-shadow: 0 14px 38px -10px rgba(16, 185, 129, 0.22); }
+    .profile-showcase.theme-amber,
+    .modal-card.theme-amber { border-color: rgba(245, 158, 11, 0.38); box-shadow: 0 14px 38px -10px rgba(245, 158, 11, 0.22); }
+    .profile-showcase.theme-crimson,
+    .modal-card.theme-crimson { border-color: rgba(225, 29, 72, 0.38); box-shadow: 0 14px 38px -10px rgba(225, 29, 72, 0.24); }
+
+    /* Discord-style Avatar Frames */
+    .avatar-frame-rose {
+      border-color: #F43F5E !important;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.25), 0 8px 20px rgba(244, 63, 94, 0.35) !important;
+    }
+    .avatar-frame-ocean {
+      border-color: #3B82F6 !important;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25), 0 8px 20px rgba(59, 130, 246, 0.35) !important;
+    }
+    .avatar-frame-violet {
+      border-color: #8B5CF6 !important;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.28), 0 8px 22px rgba(139, 92, 246, 0.4) !important;
+    }
+    .avatar-frame-emerald {
+      border-color: #10B981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28), 0 8px 22px rgba(16, 185, 129, 0.38) !important;
+    }
+    .avatar-frame-gold {
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 8px 24px rgba(245, 158, 11, 0.45) !important;
+    }
+    @keyframes prismGlow {
+      0% { box-shadow: 0 0 0 3px rgba(244,63,94,0.35), 0 6px 20px rgba(244,63,94,0.4); border-color: #F43F5E; }
+      50% { box-shadow: 0 0 0 3px rgba(139,92,246,0.38), 0 6px 20px rgba(59,130,246,0.42); border-color: #8B5CF6; }
+      100% { box-shadow: 0 0 0 3px rgba(16,185,129,0.35), 0 6px 20px rgba(16,185,129,0.4); border-color: #10B981; }
+    }
+    .avatar-frame-prism {
+      animation: prismGlow 3s ease-in-out infinite alternate !important;
+    }
+
+    .custom-status-line {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    /* Partner Modal & Chat Intro Banner */
+    .modal-banner {
+      height: 112px;
+      margin: -26px -22px 0;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .modal-banner.is-clickable { cursor: pointer; }
+
+    .partner-intro-card {
+      overflow: hidden;
+      padding: 0 18px 18px;
+    }
+    .chat-intro-banner {
+      height: 76px;
+      margin: 0 -18px 0;
+      background-size: cover;
+      background-position: center;
+    }
+
+    /* Settings Customization Studio */
+    .custom-preview-card {
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-secondary);
+      margin-bottom: 18px;
+    }
+    .custom-preview-banner {
+      height: 86px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .custom-preview-body {
+      padding: 0 16px 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      margin-top: -32px;
+      position: relative;
+    }
+    .custom-preview-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 4px solid var(--surface);
+      background: var(--surface);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .custom-preview-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (min-width: 520px) {
+      .swatch-grid { grid-template-columns: repeat(7, 1fr); }
+    }
+    .swatch-btn {
+      height: 40px;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      position: relative;
+      transition: transform 0.14s ease, border-color 0.16s ease;
+    }
+    .swatch-btn:active { transform: scale(0.95); }
+    .swatch-btn.selected {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--surface) inset;
+    }
+
+    .frame-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (min-width: 520px) {
+      .frame-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .frame-opt {
+      background: var(--bg-secondary);
+      border: 1.5px solid transparent;
+      border-radius: 14px;
+      padding: 10px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: border-color 0.16s, background 0.16s;
+    }
+    .frame-opt.selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .frame-opt.is-locked {
+      opacity: 0.52;
+    }
+    .frame-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 3px solid var(--border-strong);
+    }
   </style>
 </head>
 <body>
@@ -2701,8 +2911,8 @@
 
             <!-- Left Column: Profile Showcase & Detailed Received Gifts & Wallet -->
             <div>
-              <div class="profile-showcase">
-                <div class="profile-cover"></div>
+              <div id="dashProfileShowcase" class="profile-showcase">
+                <div id="dashCover" class="profile-cover"></div>
                 <div class="profile-body">
                   <div class="profile-avatar-row">
                     <div class="profile-avatar-main" id="dashAvatar"></div>
@@ -2713,6 +2923,8 @@
                   </div>
 
                   <h2 id="dashName" style="font-size:20px; font-weight:800;"></h2>
+
+                  <div id="dashCustomStatus" class="custom-status-line hidden"></div>
 
                   <div class="mood-pill" id="dashMoodPill">
                     <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -2954,6 +3166,59 @@
 
         <!-- ==================== SETTINGS VIEW ==================== -->
         <section id="viewSettings" class="container-narrow hidden anim-fade">
+          <!-- Discord-Style Profile Customization Studio -->
+          <div class="card">
+            <h2 style="font-size:18px; font-weight:800; margin-bottom:6px;" data-i18n="customStudioTitle">سفارشی‌سازی ظاهر پروفایل</h2>
+            <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;" data-i18n="customStudioSub">بنر، قاب عکس، رنگ پروفایل و وضعیت دلخواه خود را شخصی‌سازی کنید</p>
+
+            <!-- Live Mini Preview -->
+            <div id="customPreviewCard" class="custom-preview-card">
+              <div id="customPreviewBanner" class="custom-preview-banner banner-preset-classic"></div>
+              <div class="custom-preview-body">
+                <div id="customPreviewAvatar" class="custom-preview-avatar"></div>
+                <div style="min-width:0; padding-bottom:4px;">
+                  <div id="customPreviewName" style="font-weight:800; font-size:15px;"></div>
+                  <div id="customPreviewStatus" style="font-size:12px; color:var(--text-muted);"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Banner Image Upload & Presets -->
+            <div style="margin-bottom:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <label class="field-label" style="margin-bottom:0;" data-i18n="lblProfileBanner">بنر پروفایل</label>
+                <div style="display:flex; gap:6px;">
+                  <input id="setBannerInput" type="file" accept="image/*" class="hidden" />
+                  <button id="setBannerUploadBtn" type="button" class="btn btn-secondary" style="min-height:32px; padding:4px 10px; font-size:12px;" data-i18n="btnUploadBanner">آپلود بنر</button>
+                  <button id="setBannerRemoveBtn" type="button" class="btn btn-danger hidden" style="min-height:32px; padding:4px 10px; font-size:12px;" data-i18n="btnRemoveBanner">حذف بنر</button>
+                </div>
+              </div>
+              <div id="bannerPresetsGrid" class="swatch-grid"></div>
+            </div>
+
+            <!-- Card Accent Theme -->
+            <div style="margin-bottom:16px;">
+              <label class="field-label" data-i18n="lblProfileTheme">رنگ و تم کارت پروفایل</label>
+              <div id="profileThemesGrid" class="swatch-grid"></div>
+            </div>
+
+            <!-- Avatar Frame -->
+            <div style="margin-bottom:16px;">
+              <label class="field-label" data-i18n="lblAvatarFrame">قاب تصویر پروفایل</label>
+              <div id="avatarFramesGrid" class="frame-grid"></div>
+            </div>
+
+            <!-- Custom Discord-style Status -->
+            <div style="margin-bottom:14px;">
+              <label class="field-label" data-i18n="lblCustomStatus">وضعیت کوتاه زیر نام (اختیاری)</label>
+              <input id="setCustomStatus" type="text" class="input-field" maxlength="60" />
+            </div>
+
+            <button id="saveCustomStyleBtn" type="button" class="btn btn-primary btn-block">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              <span data-i18n="btnSaveStyle">ذخیره ظاهر پروفایل</span>
+            </button>
+          </div>
           <div class="card">
             <h2 style="font-size:18px; font-weight:800; margin-bottom:18px;" data-i18n="editProfileTitle">ویرایش اطلاعات پروفایل</h2>
 
@@ -3304,12 +3569,15 @@
 
     <!-- ==================== PARTNER PROFILE MODAL ==================== -->
     <div id="partnerModal" class="overlay hidden">
-      <div class="modal-card anim-pop" style="text-align:center;">
-        <button id="closePartnerModalBtn" class="btn-icon" style="position:absolute; top:14px; inset-inline-end:14px;">
-          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <div class="avatar-circle" id="modalPartnerAvatar" style="margin:0 auto 12px; width:92px; height:92px;"></div>
+      <div id="partnerModalCard" class="modal-card anim-pop" style="text-align:center;">
+        <div id="modalPartnerBanner" class="modal-banner banner-preset-classic">
+          <button id="closePartnerModalBtn" class="btn-icon" style="position:absolute; top:12px; inset-inline-end:12px; background:rgba(0,0,0,0.45); color:#fff; border:none;">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div class="avatar-circle" id="modalPartnerAvatar" style="margin:-46px auto 12px; width:92px; height:92px; position:relative; z-index:2; border:4px solid var(--surface);"></div>
         <h3 id="modalPartnerName" style="font-size:20px; font-weight:800;"></h3>
+        <div id="modalPartnerCustomStatus" class="custom-status-line hidden"></div>
         <div id="modalPartnerMeta" style="font-size:13.5px; color:var(--text-muted); margin:6px 0 8px;"></div>
         <div id="modalPartnerMood" class="mood-pill" style="margin-bottom:10px;"></div>
         <div id="modalPartnerLikes" style="margin-bottom:10px;"></div>
@@ -3797,8 +4065,47 @@
         { day: 6, giftId: 'gem', label: '+3' },
         { day: 7, giftId: 'crown', label: '+2' }
       ];
+      var BANNER_PRESETS = [
+        { id: 'classic', cls: 'banner-preset-classic' },
+        { id: 'sunset', cls: 'banner-preset-sunset' },
+        { id: 'aurora', cls: 'banner-preset-aurora' },
+        { id: 'ocean', cls: 'banner-preset-ocean' },
+        { id: 'emerald', cls: 'banner-preset-emerald' },
+        { id: 'midnight', cls: 'banner-preset-midnight' },
+        { id: 'gold', cls: 'banner-preset-gold' }
+      ];
+
+      var PROFILE_THEMES = [
+        { id: 'classic', color: '#E11D48' },
+        { id: 'crimson', color: '#BE123C' },
+        { id: 'violet', color: '#8B5CF6' },
+        { id: 'ocean', color: '#3B82F6' },
+        { id: 'emerald', color: '#10B981' },
+        { id: 'amber', color: '#F59E0B' }
+      ];
+
+      var AVATAR_FRAMES = [
+        { id: 'none', fa: 'ساده', en: 'None', minLv: 1 },
+        { id: 'rose', fa: 'درخشش گلابی', en: 'Rose Glow', minLv: 1 },
+        { id: 'ocean', fa: 'آبی اقیانوس', en: 'Ocean Blue', minLv: 1 },
+        { id: 'violet', fa: 'هاله بنفش', en: 'Violet Aura', minLv: 2 },
+        { id: 'emerald', fa: 'زمردین', en: 'Emerald', minLv: 3 },
+        { id: 'gold', fa: 'حلقه طلایی', en: 'Golden Ring', minLv: 5, orVerified: true },
+        { id: 'prism', fa: 'منشور رنگی', en: 'Prism Glow', minLv: 7 }
+      ];
       var I18N = {
         fa: {
+          customStudioTitle: 'سفارشی‌سازی ظاهر پروفایل',
+          customStudioSub: 'بنر، قاب عکس، رنگ پروفایل و وضعیت دلخواه خود را شخصی‌سازی کنید',
+          lblProfileBanner: 'بنر پروفایل',
+          btnUploadBanner: 'آپلود بنر',
+          btnRemoveBanner: 'حذف بنر',
+          lblProfileTheme: 'رنگ و تم کارت پروفایل',
+          lblAvatarFrame: 'قاب تصویر پروفایل',
+          lblCustomStatus: 'وضعیت کوتاه زیر نام (اختیاری)',
+          phCustomStatus: 'مثلاً: در حال نوشیدن چای سبز ☕',
+          btnSaveStyle: 'ذخیره ظاهر پروفایل',
+          frameLockedToast: 'این قاب در سطح {n} باز می‌شود!',
           prefAllowCalls: 'دریافت تماس صوتی و تصویری',
           prefAllowCallsSub: 'اجازه زنگ زدن هم‌صحبت‌ها به شما',
           callsAllowed: 'مجاز',
@@ -4111,6 +4418,17 @@
           ]
         },
         en: {
+          customStudioTitle: 'Customize Profile Appearance',
+          customStudioSub: 'Personalize your banner, avatar frame, card theme & custom status',
+          lblProfileBanner: 'Profile Banner',
+          btnUploadBanner: 'Upload Banner',
+          btnRemoveBanner: 'Remove Banner',
+          lblProfileTheme: 'Profile Card Accent',
+          lblAvatarFrame: 'Avatar Frame',
+          lblCustomStatus: 'Custom Status (optional)',
+          phCustomStatus: 'e.g. Listening to music & sipping tea',
+          btnSaveStyle: 'Save Profile Style',
+          frameLockedToast: 'This frame unlocks at Level {n}!',
           prefAllowCalls: 'Incoming Voice & Video Calls',
           prefAllowCallsSub: 'Allow matched partners to call you',
           callsAllowed: 'Allowed',
@@ -4443,6 +4761,10 @@
       var wizardStep = 1;
       var wizardDraft = { name: '', age: '', province: '', job: '', tags: [], bio: '', avatar: '' };
       var settingsAvatarDraft = '';
+      var settingsBannerDraft = '';
+      var settingsPresetDraft = 'classic';
+      var settingsThemeDraft = 'classic';
+      var settingsFrameDraft = 'none';
       var newPostImageDraft = '';
       var verifyDrafts = { front: '', back: '', selfie: '' };
       var currentPartner = null;
@@ -4828,6 +5150,53 @@
           container.appendChild(svg);
         }
       }
+      function openLightboxImage(src) {
+        if (!src) return;
+        $('lightboxImg').src = src;
+        $('lightbox').classList.remove('hidden');
+      }
+
+      function applyBannerStyle(el, bannerImg, presetId, allowZoom) {
+        if (!el) return;
+        BANNER_PRESETS.forEach(function (p) { el.classList.remove(p.cls); });
+        el.style.backgroundImage = '';
+        el.classList.remove('is-clickable');
+        el.onclick = null;
+
+        if (bannerImg) {
+          el.style.backgroundImage = 'url("' + bannerImg + '")';
+          if (allowZoom) {
+            el.classList.add('is-clickable');
+            el.onclick = function (e) {
+              if (e.target && e.target.closest('button')) return;
+              openLightboxImage(bannerImg);
+            };
+          }
+        } else {
+          el.classList.add('banner-preset-' + (presetId || 'classic'));
+        }
+      }
+
+      function applyProfileTheme(cardEl, themeId) {
+        if (!cardEl) return;
+        PROFILE_THEMES.forEach(function (th) { cardEl.classList.remove('theme-' + th.id); });
+        if (themeId && themeId !== 'classic') cardEl.classList.add('theme-' + themeId);
+      }
+
+      function applyAvatarFrame(avatarEl, frameId) {
+        if (!avatarEl) return;
+        AVATAR_FRAMES.forEach(function (f) { avatarEl.classList.remove('avatar-frame-' + f.id); });
+        if (frameId && frameId !== 'none') avatarEl.classList.add('avatar-frame-' + frameId);
+      }
+
+      function isFrameUnlockedClient(frameObj, profObj) {
+        if (!frameObj || frameObj.minLv <= 1) return true;
+        var lvl = (profObj && profObj.gamification && profObj.gamification.level) || 1;
+        var badges = (profObj && profObj.gamification && profObj.gamification.badges) || [];
+        if (frameObj.orVerified && profObj && profObj.isVerified) return true;
+        if (frameObj.id === 'prism' && badges.indexOf('dedicated') !== -1) return true;
+        return lvl >= frameObj.minLv;
+      }
       function createVerifiedBadgeEl() {
         var span = document.createElement('span');
         span.className = 'verified-badge';
@@ -4895,6 +5264,7 @@
         $('wizProvinceSearch').placeholder = t('phSearchProvince');
         $('wizBio').placeholder = t('phBio');
         $('setBio').placeholder = t('phBio');
+        if ($('setCustomStatus')) $('setCustomStatus').placeholder = t('phCustomStatus');
         $('newPostText').placeholder = t('phPostText');
         $('chatInput').placeholder = t('phMessage');
         $('reportDetails').placeholder = t('phReportDetails');
@@ -5390,8 +5760,23 @@
 
       function renderDashboardProfile() {
         if (!profile) return;
+        applyBannerStyle($('dashCover'), profile.banner, profile.bannerPreset, true);
+        applyProfileTheme($('dashProfileShowcase'), profile.profileTheme);
         renderAvatar($('dashAvatar'), profile.avatar, profile.name);
+        applyAvatarFrame($('dashAvatar'), profile.avatarFrame);
+
+        $('dashAvatar').classList.toggle('is-clickable', Boolean(profile.avatar));
+        $('dashAvatar').onclick = profile.avatar ? function () { openLightboxImage(profile.avatar); } : null;
+
         setNameWithBadge($('dashName'), profile.name + (profile.username ? ' (@' + profile.username + ')' : ''), profile.isVerified);
+
+        var stEl = $('dashCustomStatus');
+        if (profile.customStatus) {
+          stEl.textContent = profile.customStatus;
+          stEl.classList.remove('hidden');
+        } else {
+          stEl.classList.add('hidden');
+        }
         var gam = profile.gamification || { xp: 0, level: 1, nextLevelXp: 100, progressPct: 0, badges: [] };
         $('dashLevelPill').textContent = t('levelPrefix') + gam.level + ' • ' + getLevelTitle(gam.level);
         $('dashXpLabel').textContent = gam.level >= 10 ? (gam.xp + ' XP (' + t('maxLevelLabel') + ')') : (gam.xp + ' / ' + gam.nextLevelXp + ' XP');
@@ -5802,6 +6187,12 @@
       function populateSettingsForm() {
         if (!profile) return;
         settingsAvatarDraft = profile.avatar || '';
+        settingsBannerDraft = profile.banner || '';
+        settingsPresetDraft = profile.bannerPreset || 'classic';
+        settingsThemeDraft = profile.profileTheme || 'classic';
+        settingsFrameDraft = profile.avatarFrame || 'none';
+        if ($('setCustomStatus')) $('setCustomStatus').value = profile.customStatus || '';
+        renderCustomizationStudio();
         renderAvatar($('setAvatarPreview'), settingsAvatarDraft, profile.name);
         $('setName').value = profile.name;
         $('setAge').value = profile.age;
@@ -5860,6 +6251,101 @@
           formWrap.classList.remove('hidden');
         }
       }
+
+      function renderCustomizationStudio() {
+        if (!profile) return;
+        applyBannerStyle($('customPreviewBanner'), settingsBannerDraft, settingsPresetDraft, false);
+        renderAvatar($('customPreviewAvatar'), settingsAvatarDraft, profile.name);
+        applyAvatarFrame($('customPreviewAvatar'), settingsFrameDraft);
+        setNameWithBadge($('customPreviewName'), $('setName').value.trim() || profile.name, profile.isVerified);
+        $('customPreviewStatus').textContent = ($('setCustomStatus').value || '').trim() || getMoodName($('setMood').value || profile.mood);
+        $('setBannerRemoveBtn').classList.toggle('hidden', !settingsBannerDraft);
+
+        var pGrid = $('bannerPresetsGrid');
+        pGrid.innerHTML = '';
+        BANNER_PRESETS.forEach(function (p) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'swatch-btn ' + p.cls + (!settingsBannerDraft && settingsPresetDraft === p.id ? ' selected' : '');
+          b.onclick = function () {
+            settingsBannerDraft = '';
+            settingsPresetDraft = p.id;
+            renderCustomizationStudio();
+          };
+          pGrid.appendChild(b);
+        });
+
+        var tGrid = $('profileThemesGrid');
+        tGrid.innerHTML = '';
+        PROFILE_THEMES.forEach(function (th) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'swatch-btn' + (settingsThemeDraft === th.id ? ' selected' : '');
+          b.style.background = th.color;
+          b.onclick = function () {
+            settingsThemeDraft = th.id;
+            renderCustomizationStudio();
+          };
+          tGrid.appendChild(b);
+        });
+
+        var fGrid = $('avatarFramesGrid');
+        fGrid.innerHTML = '';
+        AVATAR_FRAMES.forEach(function (fr) {
+          var unlocked = isFrameUnlockedClient(fr, profile);
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'frame-opt' + (settingsFrameDraft === fr.id ? ' selected' : '') + (!unlocked ? ' is-locked' : '');
+
+          var dot = document.createElement('span');
+          dot.className = 'frame-dot' + (fr.id !== 'none' ? ' avatar-frame-' + fr.id : '');
+          var lbl = document.createElement('span');
+          lbl.textContent = (unlocked ? '' : 'Lv.' + fr.minLv + ' • ') + fr[prefs.lang];
+
+          btn.appendChild(dot);
+          btn.appendChild(lbl);
+          btn.onclick = function () {
+            if (!unlocked) {
+              showToast(t('frameLockedToast').replace('{n}', fr.minLv));
+              return;
+            }
+            settingsFrameDraft = fr.id;
+            renderCustomizationStudio();
+          };
+          fGrid.appendChild(btn);
+        });
+      }
+
+      $('setBannerUploadBtn').onclick = function () { $('setBannerInput').click(); };
+      $('setBannerInput').onchange = function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        compressImageFile(file, 900, 0.78, function (dataUrl) {
+          settingsBannerDraft = dataUrl;
+          renderCustomizationStudio();
+        });
+      };
+      $('setBannerRemoveBtn').onclick = function () {
+        settingsBannerDraft = '';
+        $('setBannerInput').value = '';
+        renderCustomizationStudio();
+      };
+      $('setCustomStatus').oninput = function () {
+        $('customPreviewStatus').textContent = this.value.trim() || getMoodName($('setMood').value || profile.mood);
+      };
+      $('saveCustomStyleBtn').onclick = function () {
+        if (!socket.connected) { showToast(t('connWait')); return; }
+        var styleFields = {
+          banner: settingsBannerDraft,
+          bannerPreset: settingsPresetDraft,
+          profileTheme: settingsThemeDraft,
+          avatarFrame: settingsFrameDraft,
+          customStatus: $('setCustomStatus').value.trim()
+        };
+        cacheProfileLocal(Object.assign({}, profile, styleFields));
+        renderDashboardProfile();
+        socket.emit('update_profile', styleFields);
+      };
 
       function setVerifySlot(slotKey, dataUrl) {
         verifyDrafts[slotKey] = dataUrl || '';
@@ -5939,6 +6425,7 @@
       };
 
       $('saveSettingsBtn').onclick = function () {
+        
         if (!socket.connected) { showToast(t('connWait')); return; }
         var nameVal = $('setName').value.trim();
         var ageVal = parseInt($('setAge').value, 10);
@@ -5948,6 +6435,11 @@
         try { parsedTags = JSON.parse($('setTagsWrap').dataset.selected || '[]'); } catch (e) {}
 
         var updatedFields = {
+          customStatus: $('setCustomStatus') ? $('setCustomStatus').value.trim() : (profile.customStatus || ''),
+          banner: settingsBannerDraft,
+          bannerPreset: settingsPresetDraft,
+          profileTheme: settingsThemeDraft,
+          avatarFrame: settingsFrameDraft,
           name: nameVal,
           age: ageVal,
           province: $('setProvince').value,
@@ -6978,6 +7470,7 @@ function hasActiveAdvFilters() {
         updatePartnerCallBtnUI();
 
       renderAvatar($('chatPartnerAvatar'), partner.avatar, partner.name);
+        applyAvatarFrame($('chatPartnerAvatar'), partner.avatarFrame);
         var headerNameEl = $('chatPartnerName');
         headerNameEl.innerHTML = '';
         var nameSpan = document.createElement('span');
@@ -6990,10 +7483,19 @@ function hasActiveAdvFilters() {
         var intro = document.createElement('div');
         intro.className = 'partner-intro-card chat-card-dir anim-pop';
 
+        var introBanner = document.createElement('div');
+        introBanner.className = 'chat-intro-banner';
+        applyBannerStyle(introBanner, partner.banner, partner.bannerPreset, false);
+        intro.appendChild(introBanner);
+
         var av = document.createElement('div');
         av.className = 'avatar-circle';
-        av.style.width = '72px'; av.style.height = '72px'; av.style.margin = '0 auto 10px';
+        av.style.width = '76px'; av.style.height = '76px';
+        av.style.margin = '-38px auto 10px';
+        av.style.position = 'relative'; av.style.zIndex = '2';
+        av.style.border = '4px solid var(--surface)';
         renderAvatar(av, partner.avatar, partner.name);
+        applyAvatarFrame(av, partner.avatarFrame);
         intro.appendChild(av);
 
       var title = document.createElement('div');
@@ -7518,8 +8020,21 @@ function hasActiveAdvFilters() {
         var partner = targetObj || currentPartner;
         if (!partner) return;
 
+        applyProfileTheme($('partnerModalCard'), partner.profileTheme);
+        applyBannerStyle($('modalPartnerBanner'), partner.banner, partner.bannerPreset, true);
         renderAvatar($('modalPartnerAvatar'), partner.avatar, partner.name);
+        applyAvatarFrame($('modalPartnerAvatar'), partner.avatarFrame);
+        $('modalPartnerAvatar').classList.toggle('is-clickable', Boolean(partner.avatar));
+        $('modalPartnerAvatar').onclick = partner.avatar ? function () { openLightboxImage(partner.avatar); } : null;
+
         setNameWithBadge($('modalPartnerName'), partner.name + ', ' + partner.age, partner.isVerified);
+        var mStatusEl = $('modalPartnerCustomStatus');
+        if (partner.customStatus) {
+          mStatusEl.textContent = partner.customStatus;
+          mStatusEl.classList.remove('hidden');
+        } else {
+          mStatusEl.classList.add('hidden');
+        }
         $('modalPartnerMeta').textContent = getProvinceName(partner.province) + ' • ' + getJobName(partner.job);
         $('modalPartnerMood').textContent = getMoodName(partner.mood || 'chatting');
         $('modalPartnerLikes').innerHTML = '<span class="tag-readonly">' + (partner.likes || 0) + ' ' + t('likesWord') + '</span>';
