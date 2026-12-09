@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#E11D48" />
-  <title>هم‌صحبت | گفتگوی تصادفی افغانستان</title>
+  <title>دریاب | گفتگوی تصادفی افغانستان</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -2694,6 +2694,207 @@
       background: var(--surface);
       border: 3px solid var(--border-strong);
     }
+    /* ==================== GROUP CHATS, SEARCH & POLLS ==================== */
+    @media (max-width: 767px) {
+      .bottom-nav { padding: 5px; gap: 2px; }
+      .nav-item { font-size: 10px; gap: 2px; }
+      .nav-item .icon { width: 19px; height: 19px; }
+    }
+
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.18s ease;
+    }
+    .group-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .group-card:active { transform: scale(0.98); }
+
+    .group-avatar-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 17px;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 19px;
+      background-size: cover;
+      background-position: center;
+    }
+    .group-avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+
+    .group-pinned-bar {
+      background: var(--primary-soft);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .group-sender-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+    .group-sender-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .group-reactions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: -5px;
+      margin-bottom: 2px;
+      z-index: 2;
+    }
+    .group-react-pill {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 99px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    .group-react-pill.is-mine {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .quick-react-strip {
+      display: inline-flex;
+      gap: 3px;
+      margin-inline-start: 4px;
+    }
+    .quick-react-btn {
+      font-size: 13px;
+      padding: 1px 4px;
+      border-radius: 6px;
+      opacity: 0.75;
+    }
+    .quick-react-btn:hover { opacity: 1; background: var(--bg-secondary); }
+
+    /* Interactive Poll */
+    .poll-card {
+      min-width: 220px;
+      max-width: 300px;
+    }
+    .poll-question {
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+    .poll-opt-btn {
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background: rgba(15, 23, 42, 0.08);
+      border: 1.5px solid rgba(15, 23, 42, 0.12);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+      text-align: start;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: inherit;
+    }
+    .msg-row.partner .poll-opt-btn {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .poll-opt-btn.is-voted {
+      border-color: currentColor;
+    }
+    .poll-bar-fill {
+      position: absolute;
+      top: 0; bottom: 0; inset-inline-start: 0;
+      background: rgba(255, 255, 255, 0.24);
+      pointer-events: none;
+      transition: width 0.3s ease;
+    }
+    .msg-row.me .poll-bar-fill {
+      background: var(--primary-soft);
+    }
+    .poll-opt-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      gap: 8px;
+    }
+
+    /* Username Search Dropdown */
+    .user-search-results {
+      background: var(--bg-secondary);
+      border-radius: 14px;
+      padding: 6px;
+      margin-top: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .user-search-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-radius: 12px;
+    }
+    .selected-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .selected-user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -2847,6 +3048,11 @@
           <button id="dNavDashboard" class="desktop-nav-btn active">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             <span data-i18n="navHome">داشبورد</span>
+          </button>
+          <button id="dNavGroups" class="desktop-nav-btn">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span data-i18n="navGroups">گروه‌ها</span>
+            <span id="dGroupsBadge" class="nav-badge hidden">0</span>
           </button>
           <button id="dNavSaved" class="desktop-nav-btn">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
@@ -3117,6 +3323,21 @@
             </div>
 
           </div>
+        </section>
+
+        <!-- ==================== GROUPS VIEW ==================== -->
+        <section id="viewGroups" class="container-narrow hidden anim-fade">
+          <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+              <h2 style="font-size:18px; font-weight:800;" data-i18n="groupsPageTitle">گروه‌های گفتگو</h2>
+              <p style="font-size:12.5px; color:var(--text-muted);" data-i18n="groupsPageSub">گروه بسازید، دوستانتان را با نام کاربری اضافه کنید و با هم سرگرم شوید</p>
+            </div>
+            <button id="openCreateGroupBtn" type="button" class="btn btn-primary" style="min-height:40px; padding:8px 14px; font-size:13px;">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span data-i18n="btnCreateGroup">گروه جدید</span>
+            </button>
+          </div>
+          <div id="groupsListContainer"></div>
         </section>
 
         <!-- ==================== SAVED CONTACTS VIEW ==================== -->
@@ -3417,6 +3638,10 @@
           <svg class="icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span data-i18n="navHome">داشبورد</span>
         </button>
+        <button id="mNavGroups" class="nav-item">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span data-i18n="navGroups">گروه‌ها</span>
+        </button>
         <button id="mNavSaved" class="nav-item">
           <svg class="icon" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           <span data-i18n="navSavedShort">ذخیره</span>
@@ -3564,6 +3789,175 @@
           <svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           <span data-i18n="btnFindNew">هم‌صحبت جدید</span>
         </button>
+      </div>
+    </div>
+
+    <!-- ==================== GROUP CHAT VIEW ==================== -->
+    <div id="groupChatView" class="chat-view hidden anim-fade">
+      <header class="chat-header chat-header-wrap">
+        <button id="groupLeaveViewBtn" class="btn-icon" aria-label="Back" style="background:transparent;">
+          <svg class="icon flip-rtl" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+
+        <button id="groupHeaderTrigger" class="chat-partner-trigger">
+          <div class="group-avatar-circle banner-preset-classic" id="groupHeaderAvatar" style="width:40px; height:40px; border-radius:13px; font-size:16px;"></div>
+          <div class="chat-partner-info">
+            <div id="groupHeaderName" class="chat-partner-name"></div>
+            <div id="groupHeaderSub" class="chat-partner-sub"></div>
+          </div>
+        </button>
+
+        <div class="chat-header-actions">
+          <button id="groupDiceBtn" type="button" class="btn-icon" aria-label="Fun Topic or Dice" style="color:var(--warning);">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+          </button>
+          <button id="groupPollBtn" type="button" class="btn-icon" aria-label="Create Poll" style="color:var(--success);">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </button>
+          <button id="groupInfoBtn" type="button" class="btn-icon" aria-label="Group Info">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="groupPinnedBar" class="group-pinned-bar hidden">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="groupPinnedText" style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+      </div>
+
+      <div id="groupMessages" class="chat-messages"></div>
+
+      <div id="groupTypingLine" class="hidden" style="padding:2px 16px 6px; font-size:11.5px; font-weight:700; color:var(--primary); max-width:780px; width:100%; margin:0 auto;"></div>
+
+      <div id="groupReplyBanner" class="reply-banner hidden">
+        <div class="reply-banner-content">
+          <div style="font-size:11.5px; font-weight:700; color:var(--primary);" data-i18n="replyingTo">در پاسخ به</div>
+          <div id="groupReplyBannerText" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-muted);"></div>
+        </div>
+        <button id="groupCancelReplyBtn" class="btn-icon" style="width:32px; height:32px; min-height:32px;">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div id="groupRecordingBanner" class="recording-banner hidden">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span id="groupRecordingTimer">00:00</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="groupCancelRecordBtn" class="btn btn-secondary" style="min-height:34px; padding:4px 12px; font-size:12.5px;" data-i18n="btnCancel">انصراف</button>
+          <button id="groupSendRecordBtn" class="btn btn-primary" style="min-height:34px; padding:4px 14px; font-size:12.5px;" data-i18n="btnSendVoice">ارسال صدا</button>
+        </div>
+      </div>
+
+      <div id="groupEmojiPicker" class="emoji-picker hidden"></div>
+
+      <div id="groupComposer" class="chat-composer">
+        <input id="groupImageInput" type="file" accept="image/*" class="hidden" />
+        <div class="composer-pill">
+          <button id="groupEmojiBtn" type="button" class="composer-tool-btn" aria-label="Emoji">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+          <textarea id="groupInput" class="composer-input" rows="1" dir="auto"></textarea>
+          <button id="groupImageBtn" type="button" class="composer-tool-btn" aria-label="Send Image">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <button id="groupMicBtn" type="button" class="composer-tool-btn" aria-label="Voice Note">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+        </div>
+        <button id="groupSendBtn" class="send-btn" aria-label="Send">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== CREATE GROUP MODAL ==================== -->
+    <div id="createGroupModal" class="overlay hidden" style="z-index: 145;">
+      <div class="modal-card anim-pop">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <h3 style="font-size:18px; font-weight:800;" data-i18n="createGroupTitle">ساخت گروه جدید</h3>
+          <button id="closeCreateGroupBtn" class="btn-icon">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div style="display:grid; gap:12px;">
+          <div>
+            <label class="field-label" data-i18n="lblGroupName">نام گروه</label>
+            <input id="cgNameInput" type="text" class="input-field" maxlength="40" />
+          </div>
+          <div>
+            <label class="field-label" data-i18n="lblGroupDesc">توضیحات گروه (اختیاری)</label>
+            <input id="cgDescInput" type="text" class="input-field" maxlength="160" />
+          </div>
+          <div>
+            <label class="field-label" data-i18n="lblGroupColor">رنگ و تم گروه</label>
+            <div id="cgThemeGrid" class="swatch-grid"></div>
+          </div>
+          <div>
+            <label class="field-label" data-i18n="lblAddByUsername">افزودن اعضا با نام کاربری</label>
+            <input id="cgUserSearchInput" type="text" class="input-field" dir="ltr" autocomplete="off" />
+            <div id="cgUserSearchResults" class="user-search-results hidden"></div>
+            <div id="cgQuickContactsWrap" class="selected-chips-row"></div>
+            <div id="cgSelectedMembersWrap" class="selected-chips-row"></div>
+          </div>
+          <button id="submitCreateGroupBtn" type="button" class="btn btn-primary btn-block" data-i18n="btnCreateGroupSubmit">ساخت گروه</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GROUP INFO & MEMBERS MODAL ==================== -->
+    <div id="groupInfoModal" class="overlay hidden" style="z-index: 150;">
+      <div class="modal-card anim-pop">
+        <button id="closeGroupInfoBtn" class="btn-icon" style="position:absolute; top:14px; inset-inline-end:14px;">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+
+        <div style="text-align:center; margin-bottom:16px;">
+          <div id="giAvatar" class="group-avatar-circle banner-preset-classic" style="width:74px; height:74px; margin:0 auto 10px; border-radius:22px; font-size:26px;"></div>
+          <h3 id="giName" style="font-size:19px; font-weight:800;"></h3>
+          <p id="giDesc" style="font-size:13px; color:var(--text-muted); margin-top:4px;"></p>
+        </div>
+
+        <div id="giAdminControls" class="hidden" style="background:var(--bg-secondary); border-radius:16px; padding:12px; margin-bottom:14px;">
+          <label class="field-label" data-i18n="lblAddByUsername">افزودن عضو جدید با نام کاربری</label>
+          <input id="giUserSearchInput" type="text" class="input-field" style="background:var(--surface);" dir="ltr" autocomplete="off" />
+          <div id="giUserSearchResults" class="user-search-results hidden"></div>
+
+          <div style="margin-top:12px; display:grid; gap:8px;">
+            <label class="field-label" style="margin-bottom:0;" data-i18n="lblPinText">اعلان سنجاق‌شده بالای گروه</label>
+            <div style="display:flex; gap:6px;">
+              <input id="giPinInput" type="text" class="input-field" style="background:var(--surface); padding:9px 12px;" maxlength="140" />
+              <button id="giSavePinBtn" type="button" class="btn btn-primary" style="min-height:40px; padding:6px 14px;" data-i18n="btnPin">ثبت</button>
+            </div>
+          </div>
+        </div>
+
+        <h4 style="font-size:13.5px; font-weight:800; margin-bottom:8px;" id="giMembersTitle"></h4>
+        <div id="giMembersList" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; margin-bottom:16px;"></div>
+
+        <button id="giLeaveGroupBtn" type="button" class="btn btn-danger btn-block" data-i18n="btnLeaveGroup">خروج از گروه</button>
+      </div>
+    </div>
+
+    <!-- ==================== CREATE POLL MODAL ==================== -->
+    <div id="groupPollModal" class="overlay hidden" style="z-index: 155;">
+      <div class="modal-card anim-pop" style="max-width:420px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h3 style="font-size:18px; font-weight:800;" data-i18n="pollModalTitle">ساخت نظرسنجی گروهی</h3>
+          <button id="closePollModalBtn" class="btn-icon">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div style="display:grid; gap:10px;">
+          <input id="pollQuestionInput" type="text" class="input-field" maxlength="120" />
+          <input id="pollOpt1" type="text" class="input-field" maxlength="60" />
+          <input id="pollOpt2" type="text" class="input-field" maxlength="60" />
+          <input id="pollOpt3" type="text" class="input-field" maxlength="60" />
+          <input id="pollOpt4" type="text" class="input-field" maxlength="60" />
+          <button id="submitPollBtn" type="button" class="btn btn-primary btn-block" data-i18n="btnSendPoll">ارسال نظرسنجی</button>
+        </div>
       </div>
     </div>
 
@@ -4095,6 +4489,42 @@
       ];
       var I18N = {
         fa: {
+          navGroups: 'گروه‌ها',
+          groupsPageTitle: 'گروه‌های گفتگو',
+          groupsPageSub: 'گروه بسازید، دوستانتان را با نام کاربری اضافه کنید و با هم سرگرم شوید',
+          btnCreateGroup: 'گروه جدید',
+          createGroupTitle: 'ساخت گروه جدید',
+          lblGroupName: 'نام گروه',
+          lblGroupDesc: 'توضیحات گروه (اختیاری)',
+          lblGroupColor: 'رنگ و تم گروه',
+          lblAddByUsername: 'افزودن عضو با نام کاربری',
+          phSearchUsername: '@username یا نام...',
+          phGroupName: 'مثلاً: بچه‌های کابل یا چای‌خانه شبانه',
+          phGroupDesc: 'یک توضیح کوتاه درباره گروه...',
+          btnCreateGroupSubmit: 'ساخت گروه',
+          noGroupsYet: 'هنوز عضو هیچ گروهی نیستید. دکمه «گروه جدید» را بزنید و با نام کاربری دوستانتان را دعوت کنید!',
+          membersWord: 'عضو',
+          btnAddMember: 'افزودن',
+          btnAddedMember: 'اضافه شد',
+          adminBadge: 'مدیر',
+          btnKickMember: 'حذف',
+          btnLeaveGroup: 'خروج از گروه',
+          confirmLeaveGroup: 'آیا مطمئن هستید که می‌خواهید از این گروه خارج شوید؟',
+          lblPinText: 'اعلان سنجاق‌شده بالای گروه',
+          btnPin: 'ثبت',
+          pollModalTitle: 'ساخت نظرسنجی گروهی',
+          phPollQuestion: 'سوال نظرسنجی...',
+          phPollOpt: 'گزینه ',
+          btnSendPoll: 'ارسال نظرسنجی',
+          votesWord: 'رای',
+          notifGroupAdded: '{n} شما را به گروه «{g}» اضافه کرد.',
+          groupNameErr: 'نام گروه باید حداقل ۲ حرف باشد.',
+          noUserSearchMatch: 'کاربری با این نام پیدا نشد.',
+          groupTypingText: '{n} در حال نوشتن...',
+          quickAddFriends: 'دوستان ذخیره‌شده:',
+          groupFunDice: 'انداختن تاس 🎲',
+          groupFunTopic: 'موضوع تصادفی 💡',
+          pinSavedToast: 'اعلان گروه بروزرسانی شد.',
           customStudioTitle: 'سفارشی‌سازی ظاهر پروفایل',
           customStudioSub: 'بنر، قاب عکس، رنگ پروفایل و وضعیت دلخواه خود را شخصی‌سازی کنید',
           lblProfileBanner: 'بنر پروفایل',
@@ -4418,6 +4848,42 @@
           ]
         },
         en: {
+          navGroups: 'Groups',
+          groupsPageTitle: 'Group Chats',
+          groupsPageSub: 'Create a group, add members by @username, run polls & have fun together',
+          btnCreateGroup: 'New Group',
+          createGroupTitle: 'Create New Group',
+          lblGroupName: 'Group Name',
+          lblGroupDesc: 'Description (optional)',
+          lblGroupColor: 'Group Theme',
+          lblAddByUsername: 'Add Members by @Username',
+          phSearchUsername: 'Search @username or name...',
+          phGroupName: 'e.g. Kabul Night Chai',
+          phGroupDesc: 'What is this group about?',
+          btnCreateGroupSubmit: 'Create Group',
+          noGroupsYet: 'No groups yet. Tap "New Group" and add people by their @username!',
+          membersWord: 'members',
+          btnAddMember: 'Add',
+          btnAddedMember: 'Added',
+          adminBadge: 'Admin',
+          btnKickMember: 'Remove',
+          btnLeaveGroup: 'Leave Group',
+          confirmLeaveGroup: 'Are you sure you want to leave this group?',
+          lblPinText: 'Pinned Group Announcement',
+          btnPin: 'Pin',
+          pollModalTitle: 'Create Group Poll',
+          phPollQuestion: 'Ask a question...',
+          phPollOpt: 'Option ',
+          btnSendPoll: 'Send Poll',
+          votesWord: 'votes',
+          notifGroupAdded: '{n} added you to group "{g}".',
+          groupNameErr: 'Group name must be at least 2 characters.',
+          noUserSearchMatch: 'No user found with that username.',
+          groupTypingText: '{n} is typing...',
+          quickAddFriends: 'Saved friends:',
+          groupFunDice: 'Roll Dice 🎲',
+          groupFunTopic: 'Fun Topic 💡',
+          pinSavedToast: 'Group announcement updated.',
           customStudioTitle: 'Customize Profile Appearance',
           customStudioSub: 'Personalize your banner, avatar frame, card theme & custom status',
           lblProfileBanner: 'Profile Banner',
@@ -5268,6 +5734,16 @@
         $('newPostText').placeholder = t('phPostText');
         $('chatInput').placeholder = t('phMessage');
         $('reportDetails').placeholder = t('phReportDetails');
+        if ($('cgNameInput')) $('cgNameInput').placeholder = t('phGroupName');
+        if ($('cgDescInput')) $('cgDescInput').placeholder = t('phGroupDesc');
+        if ($('cgUserSearchInput')) $('cgUserSearchInput').placeholder = t('phSearchUsername');
+        if ($('giUserSearchInput')) $('giUserSearchInput').placeholder = t('phSearchUsername');
+        if ($('groupInput')) $('groupInput').placeholder = t('phMessage');
+        if ($('pollQuestionInput')) $('pollQuestionInput').placeholder = t('phPollQuestion');
+        if ($('pollOpt1')) $('pollOpt1').placeholder = t('phPollOpt') + '1';
+        if ($('pollOpt2')) $('pollOpt2').placeholder = t('phPollOpt') + '2';
+        if ($('pollOpt3')) $('pollOpt3').placeholder = t('phPollOpt') + '3 (opt)';
+        if ($('pollOpt4')) $('pollOpt4').placeholder = t('phPollOpt') + '4 (opt)';
         if ($('verifyNoteInput')) $('verifyNoteInput').placeholder = t('verifyNotePh');
 
         applyTheme();
@@ -5401,6 +5877,12 @@
             svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
           };
         }
+        if (n.type === 'group_added') {
+          return {
+            text: t('notifGroupAdded').replace('{n}', name).replace('{g}', n.meta || ''),
+            svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+          };
+        }
         return {
           text: t('notifVerifyRejected'),
           svg: '<svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
@@ -5426,6 +5908,7 @@
           }
         }
         updateDocumentTitle(unreadCount);
+        
 
         var browserBar = $('notifBrowserBar');
         if (browserBar) {
@@ -5497,6 +5980,7 @@
             if (n.type === 'verify_approved' || n.type === 'verify_rejected') switchTab('settings');
             else if (n.type === 'saved' || n.type === 'invite') switchTab('saved');
             else if (n.type === 'post_like') switchTab('posts');
+            else if (n.type === 'group_added') switchTab('groups');
           };
 
           list.appendChild(btn);
@@ -6476,23 +6960,26 @@
         });
       };
 
-      // Tab Navigation
       function switchTab(tab) {
         $('viewDashboard').classList.toggle('hidden', tab !== 'dashboard');
+        $('viewGroups').classList.toggle('hidden', tab !== 'groups');
         $('viewSaved').classList.toggle('hidden', tab !== 'saved');
         $('viewPosts').classList.toggle('hidden', tab !== 'posts');
         $('viewSettings').classList.toggle('hidden', tab !== 'settings');
 
         $('dNavDashboard').classList.toggle('active', tab === 'dashboard');
+        $('dNavGroups').classList.toggle('active', tab === 'groups');
         $('dNavSaved').classList.toggle('active', tab === 'saved');
         $('dNavPosts').classList.toggle('active', tab === 'posts');
         $('dNavSettings').classList.toggle('active', tab === 'settings');
 
         $('mNavDashboard').classList.toggle('active', tab === 'dashboard');
+        $('mNavGroups').classList.toggle('active', tab === 'groups');
         $('mNavSaved').classList.toggle('active', tab === 'saved');
         $('mNavPosts').classList.toggle('active', tab === 'posts');
         $('mNavSettings').classList.toggle('active', tab === 'settings');
 
+        if (tab === 'groups') renderGroupsList();
         if (tab === 'saved') {
           requestSavedStatuses();
           renderSavedContacts();
@@ -6503,6 +6990,8 @@
 
       $('dNavDashboard').onclick = function () { switchTab('dashboard'); };
       $('mNavDashboard').onclick = function () { switchTab('dashboard'); };
+      $('dNavGroups').onclick = function () { switchTab('groups'); };
+      $('mNavGroups').onclick = function () { switchTab('groups'); };
       $('dNavSaved').onclick = function () { switchTab('saved'); };
       $('mNavSaved').onclick = function () { switchTab('saved'); };
       $('dashSavedShortcut').onclick = function () { switchTab('saved'); };
@@ -8686,6 +9175,952 @@ function hasActiveAdvFilters() {
         $('callRemoteMutePill').classList.toggle('hidden', !data.micMuted);
         partnerCamIsOff = Boolean(data.camOff);
         updateCallStageLayout();
+      });
+
+      // ==================== GROUP CHATS & USERNAME SEARCH ====================
+      var groupsList = [];
+      var groupUnread = {};
+      var activeGroup = null;
+      var groupReplyState = null;
+      var groupSearchTimer = null;
+      var groupSearchContext = 'create'; // 'create' | 'info'
+      var cgThemeDraft = 'classic';
+      var cgSelectedMembers = []; // [{ uid, name, username }]
+      var gTypingTimer = null;
+      var gTypingSent = false;
+      var gMediaRecorder = null;
+      var gAudioChunks = [];
+      var gRecTimerId = null;
+      var gRecSeconds = 0;
+
+      function updateGroupBadges() {
+        var total = 0;
+        Object.keys(groupUnread).forEach(function (k) { total += (groupUnread[k] || 0); });
+        var b = $('dGroupsBadge');
+        if (b) {
+          if (total > 0) {
+            b.textContent = total > 9 ? '9+' : String(total);
+            b.classList.remove('hidden');
+          } else {
+            b.classList.add('hidden');
+          }
+        }
+      }
+
+      function renderGroupAvatar(el, grp) {
+        if (!el || !grp) return;
+        BANNER_PRESETS.forEach(function (p) { el.classList.remove(p.cls); });
+        el.innerHTML = '';
+        if (grp.avatar) {
+          var im = document.createElement('img');
+          im.src = grp.avatar;
+          el.appendChild(im);
+        } else {
+          el.classList.add('banner-preset-' + (grp.themeColor || 'classic'));
+          el.textContent = (grp.name || 'G').trim().charAt(0).toUpperCase();
+        }
+      }
+
+      function renderGroupsList() {
+        var box = $('groupsListContainer');
+        if (!box) return;
+        box.innerHTML = '';
+
+        if (!groupsList.length) {
+          var empty = document.createElement('div');
+          empty.className = 'card';
+          empty.style.textAlign = 'center';
+          empty.style.color = 'var(--text-muted)';
+          empty.textContent = t('noGroupsYet');
+          box.appendChild(empty);
+          return;
+        }
+
+        groupsList.forEach(function (g) {
+          var card = document.createElement('div');
+          card.className = 'group-card anim-slide';
+
+          var av = document.createElement('div');
+          av.className = 'group-avatar-circle';
+          renderGroupAvatar(av, g);
+
+          var info = document.createElement('div');
+          info.style.flex = '1';
+          info.style.minWidth = '0';
+
+          var top = document.createElement('div');
+          top.style.display = 'flex';
+          top.style.justifyContent = 'space-between';
+          top.style.alignItems = 'center';
+          top.style.gap = '8px';
+
+          var nm = document.createElement('strong');
+          nm.style.fontSize = '15.5px';
+          nm.style.whiteSpace = 'nowrap';
+          nm.style.overflow = 'hidden';
+          nm.style.textOverflow = 'ellipsis';
+          nm.textContent = g.name;
+
+          var cnt = document.createElement('span');
+          cnt.style.fontSize = '11.5px';
+          cnt.style.color = 'var(--text-muted)';
+          cnt.textContent = (g.memberUids ? g.memberUids.length : 1) + ' ' + t('membersWord');
+
+          top.appendChild(nm);
+          top.appendChild(cnt);
+
+          var sub = document.createElement('div');
+          sub.style.fontSize = '12.5px';
+          sub.style.color = 'var(--text-muted)';
+          sub.style.marginTop = '4px';
+          sub.style.whiteSpace = 'nowrap';
+          sub.style.overflow = 'hidden';
+          sub.style.textOverflow = 'ellipsis';
+          sub.textContent = g.lastMessagePreview || g.description || '';
+
+          info.appendChild(top);
+          info.appendChild(sub);
+          card.appendChild(av);
+          card.appendChild(info);
+
+          var unread = groupUnread[g.gid] || 0;
+          if (unread > 0) {
+            var ub = document.createElement('span');
+            ub.className = 'nav-badge';
+            ub.textContent = unread;
+            card.appendChild(ub);
+          }
+
+          card.onclick = function () {
+            if (!socket.connected) { showToast(t('connWait')); return; }
+            groupUnread[g.gid] = 0;
+            updateGroupBadges();
+            renderGroupsList();
+            socket.emit('group_open', { gid: g.gid });
+          };
+          box.appendChild(card);
+        });
+      }
+
+      // Build emoji picker for group
+      (function () {
+        var gp = $('groupEmojiPicker');
+        if (!gp) return;
+        gp.innerHTML = '';
+        CHAT_EMOJIS.forEach(function (em) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'emoji-item';
+          b.textContent = em;
+          b.onclick = function () { $('groupInput').value += em; $('groupInput').focus(); };
+          gp.appendChild(b);
+        });
+      })();
+
+      function findGroupMember(uid) {
+        if (!activeGroup || !Array.isArray(activeGroup.members)) return null;
+        for (var i = 0; i < activeGroup.members.length; i++) {
+          if (activeGroup.members[i].uid === uid) return activeGroup.members[i];
+        }
+        return null;
+      }
+
+      function renderGroupHeader() {
+        if (!activeGroup) return;
+        renderGroupAvatar($('groupHeaderAvatar'), activeGroup);
+        $('groupHeaderName').innerHTML = '';
+        var ns = document.createElement('span');
+        ns.className = 'chat-name-truncate';
+        ns.textContent = activeGroup.name;
+        $('groupHeaderName').appendChild(ns);
+        $('groupHeaderSub').textContent = (activeGroup.memberUids ? activeGroup.memberUids.length : 1) + ' ' + t('membersWord');
+
+        if (activeGroup.pinnedText) {
+          $('groupPinnedText').textContent = activeGroup.pinnedText;
+          $('groupPinnedBar').classList.remove('hidden');
+        } else {
+          $('groupPinnedBar').classList.add('hidden');
+        }
+      }
+
+      function renderGroupMessageNode(msg) {
+        if (!msg) return;
+        var container = $('groupMessages');
+        var existing = container.querySelector('[data-gmsg-id="' + msg.id + '"]');
+
+        if (msg.type === 'system') {
+          if (existing) return;
+          var sys = document.createElement('div');
+          sys.className = 'system-msg chat-card-dir';
+          sys.setAttribute('data-gmsg-id', msg.id);
+          sys.textContent = msg.content;
+          container.appendChild(sys);
+          container.scrollTop = container.scrollHeight;
+          return;
+        }
+
+        var isMe = profile && msg.senderUid === profile.uid;
+        var row = existing || document.createElement('div');
+        row.className = 'msg-row ' + (isMe ? 'me' : 'partner') + (existing ? '' : ' anim-slide');
+        row.setAttribute('data-gmsg-id', msg.id);
+        row.innerHTML = '';
+
+        var memberObj = findGroupMember(msg.senderUid);
+
+        if (!isMe) {
+          var senderRow = document.createElement('div');
+          senderRow.className = 'group-sender-meta';
+          var sav = document.createElement('div');
+          sav.className = 'avatar-sm';
+          sav.style.width = '22px'; sav.style.height = '22px';
+          renderAvatar(sav, (memberObj && memberObj.avatar) || msg.senderAvatar, msg.senderName);
+          applyAvatarFrame(sav, (memberObj && memberObj.avatarFrame) || msg.senderFrame);
+
+          var sn = document.createElement('span');
+          sn.className = 'group-sender-name';
+          setNameWithBadge(sn, (memberObj && memberObj.name) || msg.senderName, Boolean((memberObj && memberObj.isVerified) || msg.senderVerified));
+
+          senderRow.appendChild(sav);
+          senderRow.appendChild(sn);
+          senderRow.onclick = function () {
+            if (memberObj) openPartnerModal(memberObj, true);
+          };
+          row.appendChild(senderRow);
+        }
+
+        var bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+
+        if (msg.deleted) {
+          var delSp = document.createElement('span');
+          delSp.style.fontStyle = 'italic';
+          delSp.style.opacity = '0.65';
+          delSp.textContent = t('deletedMsgText');
+          bubble.appendChild(delSp);
+        } else {
+          if (msg.replyTo && msg.replyTo.preview) {
+            var q = document.createElement('div');
+            q.className = 'msg-reply-quote';
+            q.textContent = (msg.replyTo.senderName ? msg.replyTo.senderName + ': ' : '') + msg.replyTo.preview;
+            bubble.appendChild(q);
+          }
+
+          if (msg.type === 'poll' && msg.poll) {
+            var pollWrap = document.createElement('div');
+            pollWrap.className = 'poll-card';
+            var pq = document.createElement('div');
+            pq.className = 'poll-question';
+            pq.textContent = msg.poll.question;
+            pollWrap.appendChild(pq);
+
+            var totalVotes = 0;
+            (msg.poll.options || []).forEach(function (o) {
+              totalVotes += Array.isArray(o.votes) ? o.votes.length : 0;
+            });
+
+            (msg.poll.options || []).forEach(function (opt, idx) {
+              var votesArr = Array.isArray(opt.votes) ? opt.votes : [];
+              var pct = totalVotes > 0 ? Math.round((votesArr.length / totalVotes) * 100) : 0;
+              var iVoted = profile && votesArr.indexOf(profile.uid) !== -1;
+
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'poll-opt-btn' + (iVoted ? ' is-voted' : '');
+
+              var fill = document.createElement('div');
+              fill.className = 'poll-bar-fill';
+              fill.style.width = pct + '%';
+
+              var inner = document.createElement('div');
+              inner.className = 'poll-opt-content';
+              var lbl = document.createElement('span');
+              lbl.textContent = (iVoted ? '✓ ' : '') + opt.text;
+              var stat = document.createElement('span');
+              stat.textContent = votesArr.length + ' (' + pct + '%)';
+
+              inner.appendChild(lbl);
+              inner.appendChild(stat);
+              btn.appendChild(fill);
+              btn.appendChild(inner);
+              btn.onclick = function () {
+                socket.emit('group_poll_vote', { gid: activeGroup.gid, messageId: msg.id, optionIndex: idx });
+              };
+              pollWrap.appendChild(btn);
+            });
+            bubble.appendChild(pollWrap);
+          } else if (msg.type === 'image') {
+            var im = document.createElement('img');
+            im.className = 'msg-image';
+            im.src = msg.content;
+            im.onclick = function () { openLightboxImage(msg.content); };
+            bubble.appendChild(im);
+          } else if (msg.type === 'audio') {
+            var au = document.createElement('audio');
+            au.className = 'msg-audio';
+            au.controls = true;
+            au.src = msg.content;
+            bubble.appendChild(au);
+          } else {
+            var txt = document.createElement('div');
+            txt.style.whiteSpace = 'pre-wrap';
+            txt.setAttribute('dir', 'auto');
+            txt.textContent = msg.content;
+            bubble.appendChild(txt);
+            if (msg.edited) {
+              var ed = document.createElement('span');
+              ed.className = 'msg-edited-tag';
+              ed.textContent = '(' + t('editedTag') + ')';
+              bubble.appendChild(ed);
+            }
+          }
+        }
+
+        row.appendChild(bubble);
+
+        if (!msg.deleted && msg.reactions && typeof msg.reactions === 'object') {
+          var rKeys = Object.keys(msg.reactions);
+          if (rKeys.length) {
+            var rBar = document.createElement('div');
+            rBar.className = 'group-reactions-bar';
+            rKeys.forEach(function (em) {
+              var arr = msg.reactions[em];
+              if (!Array.isArray(arr) || !arr.length) return;
+              var pill = document.createElement('button');
+              pill.type = 'button';
+              pill.className = 'group-react-pill' + (profile && arr.indexOf(profile.uid) !== -1 ? ' is-mine' : '');
+              pill.textContent = em + ' ' + arr.length;
+              pill.onclick = function () {
+                socket.emit('group_message_react', { gid: activeGroup.gid, messageId: msg.id, emoji: em });
+              };
+              rBar.appendChild(pill);
+            });
+            row.appendChild(rBar);
+          }
+        }
+
+        var footer = document.createElement('div');
+        footer.className = 'msg-footer';
+        var tm = document.createElement('span');
+        tm.textContent = formatTime(msg.timestamp);
+        footer.appendChild(tm);
+
+        if (!msg.deleted) {
+          var rep = document.createElement('button');
+          rep.type = 'button';
+          rep.className = 'msg-mini-btn';
+          rep.textContent = t('replyBtn');
+          rep.onclick = function () {
+            var pv = msg.type === 'image' ? t('imageLabel') : msg.type === 'audio' ? t('voiceLabel') : msg.content.slice(0, 60);
+            groupReplyState = { id: msg.id, senderName: msg.senderName, preview: pv, type: msg.type };
+            $('groupReplyBannerText').textContent = (msg.senderName ? msg.senderName + ': ' : '') + pv;
+            $('groupReplyBanner').classList.remove('hidden');
+            $('groupInput').focus();
+          };
+          footer.appendChild(rep);
+
+          var reactStrip = document.createElement('span');
+          reactStrip.className = 'quick-react-strip';
+          ['❤️', '😂', '🔥', '👍'].forEach(function (em) {
+            var rb = document.createElement('button');
+            rb.type = 'button';
+            rb.className = 'quick-react-btn';
+            rb.textContent = em;
+            rb.onclick = function () {
+              socket.emit('group_message_react', { gid: activeGroup.gid, messageId: msg.id, emoji: em });
+            };
+            reactStrip.appendChild(rb);
+          });
+          footer.appendChild(reactStrip);
+
+          if (isMe && msg.type === 'text') {
+            var edBtn = document.createElement('button');
+            edBtn.type = 'button';
+            edBtn.className = 'msg-mini-btn';
+            edBtn.textContent = t('editBtn');
+            edBtn.onclick = function () {
+              openEditMsgModal(msg.content, function (updated) {
+                if (updated && updated !== msg.content) {
+                  socket.emit('group_edit_message', { gid: activeGroup.gid, messageId: msg.id, newContent: updated });
+                }
+              });
+            };
+            footer.appendChild(edBtn);
+          }
+
+          var isGrpAdmin = activeGroup && profile && Array.isArray(activeGroup.adminUids) && activeGroup.adminUids.indexOf(profile.uid) !== -1;
+          if (isMe || isGrpAdmin) {
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'msg-mini-btn';
+            delBtn.textContent = t('delBtn');
+            delBtn.onclick = function () {
+              socket.emit('group_delete_message', { gid: activeGroup.gid, messageId: msg.id });
+            };
+            footer.appendChild(delBtn);
+          }
+        }
+
+        row.appendChild(footer);
+        if (!existing) {
+          container.appendChild(row);
+          setTimeout(function () { container.scrollTop = container.scrollHeight; }, 30);
+        }
+      }
+
+      // Username Search Helper (for Create Group & Add Member)
+      function triggerUserSearch(queryStr, ctx) {
+        groupSearchContext = ctx;
+        clearTimeout(groupSearchTimer);
+        var resBox = ctx === 'create' ? $('cgUserSearchResults') : $('giUserSearchResults');
+        var q = (queryStr || '').trim().replace(/^@+/, '');
+        if (q.length < 2) {
+          resBox.classList.add('hidden');
+          resBox.innerHTML = '';
+          return;
+        }
+        groupSearchTimer = setTimeout(function () {
+          socket.emit('group_search_user', { query: q });
+        }, 240);
+      }
+
+      function renderCgSelectedChips() {
+        var wrap = $('cgSelectedMembersWrap');
+        wrap.innerHTML = '';
+        cgSelectedMembers.forEach(function (u) {
+          var chip = document.createElement('span');
+          chip.className = 'selected-user-chip';
+          chip.textContent = u.name + (u.username ? ' (@' + u.username + ')' : '');
+          var rm = document.createElement('button');
+          rm.type = 'button';
+          rm.textContent = '×';
+          rm.style.fontWeight = '800';
+          rm.onclick = function () {
+            cgSelectedMembers = cgSelectedMembers.filter(function (x) { return x.uid !== u.uid; });
+            renderCgSelectedChips();
+          };
+          chip.appendChild(rm);
+          wrap.appendChild(chip);
+        });
+      }
+
+      $('openCreateGroupBtn').onclick = function () {
+        cgThemeDraft = 'classic';
+        cgSelectedMembers = [];
+        $('cgNameInput').value = '';
+        $('cgDescInput').value = '';
+        $('cgUserSearchInput').value = '';
+        $('cgUserSearchResults').classList.add('hidden');
+        renderCgSelectedChips();
+
+        var tg = $('cgThemeGrid');
+        tg.innerHTML = '';
+        BANNER_PRESETS.forEach(function (p) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'swatch-btn ' + p.cls + (cgThemeDraft === p.id ? ' selected' : '');
+          b.onclick = function () {
+            cgThemeDraft = p.id;
+            Array.prototype.forEach.call(tg.children, function (c) { c.classList.remove('selected'); });
+            b.classList.add('selected');
+          };
+          tg.appendChild(b);
+        });
+
+        var qWrap = $('cgQuickContactsWrap');
+        qWrap.innerHTML = '';
+        if (savedContacts.length) {
+          var lbl = document.createElement('span');
+          lbl.style.fontSize = '11.5px';
+          lbl.style.color = 'var(--text-muted)';
+          lbl.style.width = '100%';
+          lbl.textContent = t('quickAddFriends');
+          qWrap.appendChild(lbl);
+          savedContacts.slice(0, 6).forEach(function (c) {
+            var ch = document.createElement('button');
+            ch.type = 'button';
+            ch.className = 'chip';
+            ch.textContent = '+ ' + c.name;
+            ch.onclick = function () {
+              if (!cgSelectedMembers.some(function (x) { return x.uid === c.uid; })) {
+                cgSelectedMembers.push({ uid: c.uid, name: c.name, username: c.username || '' });
+                renderCgSelectedChips();
+              }
+            };
+            qWrap.appendChild(ch);
+          });
+        }
+
+        $('createGroupModal').classList.remove('hidden');
+      };
+
+      $('closeCreateGroupBtn').onclick = function () { $('createGroupModal').classList.add('hidden'); };
+      $('cgUserSearchInput').oninput = function () { triggerUserSearch(this.value, 'create'); };
+      $('giUserSearchInput').oninput = function () { triggerUserSearch(this.value, 'info'); };
+
+      $('submitCreateGroupBtn').onclick = function () {
+        if (!socket.connected) { showToast(t('connWait')); return; }
+        var nm = $('cgNameInput').value.trim();
+        if (nm.length < 2) { showToast(t('groupNameErr')); return; }
+        socket.emit('group_create', {
+          name: nm,
+          description: $('cgDescInput').value.trim(),
+          themeColor: cgThemeDraft,
+          memberUids: cgSelectedMembers.map(function (u) { return u.uid; })
+        });
+        $('createGroupModal').classList.add('hidden');
+      };
+
+      socket.on('group_search_results', function (data) {
+        var results = (data && Array.isArray(data.results)) ? data.results : [];
+        var box = groupSearchContext === 'create' ? $('cgUserSearchResults') : $('giUserSearchResults');
+        box.innerHTML = '';
+        box.classList.remove('hidden');
+
+        if (!results.length) {
+          var empty = document.createElement('div');
+          empty.style.padding = '8px';
+          empty.style.fontSize = '12.5px';
+          empty.style.color = 'var(--text-muted)';
+          empty.style.textAlign = 'center';
+          empty.textContent = t('noUserSearchMatch');
+          box.appendChild(empty);
+          return;
+        }
+
+        results.forEach(function (u) {
+          var row = document.createElement('div');
+          row.className = 'user-search-item';
+
+          var left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.alignItems = 'center';
+          left.style.gap = '9px';
+          left.style.minWidth = '0';
+
+          var av = document.createElement('div');
+          av.className = 'avatar-sm';
+          av.style.width = '34px'; av.style.height = '34px';
+          renderAvatar(av, u.avatar, u.name);
+          applyAvatarFrame(av, u.avatarFrame);
+
+          var meta = document.createElement('div');
+          meta.style.minWidth = '0';
+          var nm = document.createElement('div');
+          nm.style.fontSize = '13px'; nm.style.fontWeight = '700';
+          setNameWithBadge(nm, u.name, u.isVerified);
+          var un = document.createElement('div');
+          un.style.fontSize = '11.5px'; un.style.color = 'var(--text-muted)';
+          un.textContent = '@' + u.username;
+          meta.appendChild(nm);
+          meta.appendChild(un);
+
+          left.appendChild(av);
+          left.appendChild(meta);
+
+          var alreadyIn = groupSearchContext === 'create'
+            ? cgSelectedMembers.some(function (x) { return x.uid === u.uid; })
+            : (activeGroup && Array.isArray(activeGroup.memberUids) && activeGroup.memberUids.indexOf(u.uid) !== -1);
+
+          var addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'btn ' + (alreadyIn ? 'btn-secondary' : 'btn-soft-pink');
+          addBtn.style.minHeight = '32px'; addBtn.style.padding = '4px 12px'; addBtn.style.fontSize = '12px';
+          addBtn.disabled = alreadyIn;
+          addBtn.textContent = alreadyIn ? t('btnAddedMember') : t('btnAddMember');
+          addBtn.onclick = function () {
+            if (groupSearchContext === 'create') {
+              if (!cgSelectedMembers.some(function (x) { return x.uid === u.uid; })) {
+                cgSelectedMembers.push(u);
+                renderCgSelectedChips();
+              }
+              addBtn.disabled = true;
+              addBtn.textContent = t('btnAddedMember');
+            } else if (activeGroup) {
+              socket.emit('group_add_members', { gid: activeGroup.gid, targetUids: [u.uid] });
+              addBtn.disabled = true;
+              addBtn.textContent = t('btnAddedMember');
+            }
+          };
+
+          row.appendChild(left);
+          row.appendChild(addBtn);
+          box.appendChild(row);
+        });
+      });
+
+      function openGroupInfoModal() {
+        if (!activeGroup) return;
+        renderGroupAvatar($('giAvatar'), activeGroup);
+        $('giName').textContent = activeGroup.name;
+        $('giDesc').textContent = activeGroup.description || '';
+        $('giUserSearchInput').value = '';
+        $('giUserSearchResults').classList.add('hidden');
+        $('giPinInput').value = activeGroup.pinnedText || '';
+
+        var isAdmin = profile && Array.isArray(activeGroup.adminUids) && activeGroup.adminUids.indexOf(profile.uid) !== -1;
+        $('giAdminControls').classList.toggle('hidden', !isAdmin);
+
+        var members = activeGroup.members || [];
+        $('giMembersTitle').textContent = members.length + ' ' + t('membersWord');
+        var list = $('giMembersList');
+        list.innerHTML = '';
+
+        members.forEach(function (m) {
+          var row = document.createElement('div');
+          row.className = 'user-search-item';
+          row.style.background = 'var(--bg-secondary)';
+
+          var left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.alignItems = 'center';
+          left.style.gap = '9px';
+          left.style.cursor = 'pointer';
+          left.onclick = function () {
+            if (!profile || m.uid !== profile.uid) openPartnerModal(m, true);
+          };
+
+          var av = document.createElement('div');
+          av.className = 'avatar-sm';
+          av.style.width = '36px'; av.style.height = '36px';
+          renderAvatar(av, m.avatar, m.name);
+          applyAvatarFrame(av, m.avatarFrame);
+
+          var meta = document.createElement('div');
+          var nm = document.createElement('div');
+          nm.style.fontSize = '13.5px'; nm.style.fontWeight = '700';
+          setNameWithBadge(nm, m.name, m.isVerified);
+          var sub = document.createElement('div');
+          sub.style.fontSize = '11.5px'; sub.style.color = 'var(--text-muted)';
+          var isMAdmin = activeGroup.adminUids.indexOf(m.uid) !== -1;
+          sub.textContent = (m.username ? '@' + m.username + ' • ' : '') + (isMAdmin ? t('adminBadge') : (m.online ? t('stateOnline') : t('stateOffline')));
+          meta.appendChild(nm);
+          meta.appendChild(sub);
+
+          left.appendChild(av);
+          left.appendChild(meta);
+          row.appendChild(left);
+
+          if (isAdmin && m.uid !== activeGroup.creatorUid && (!profile || m.uid !== profile.uid)) {
+            var kick = document.createElement('button');
+            kick.type = 'button';
+            kick.className = 'btn btn-danger';
+            kick.style.minHeight = '30px'; kick.style.padding = '3px 10px'; kick.style.fontSize = '11.5px';
+            kick.textContent = t('btnKickMember');
+            kick.onclick = function () {
+              socket.emit('group_remove_member', { gid: activeGroup.gid, targetUid: m.uid });
+            };
+            row.appendChild(kick);
+          }
+
+          list.appendChild(row);
+        });
+
+        $('groupInfoModal').classList.remove('hidden');
+      }
+
+      $('groupHeaderTrigger').onclick = openGroupInfoModal;
+      $('groupInfoBtn').onclick = openGroupInfoModal;
+      $('closeGroupInfoBtn').onclick = function () { $('groupInfoModal').classList.add('hidden'); };
+
+      $('giSavePinBtn').onclick = function () {
+        if (!activeGroup) return;
+        socket.emit('group_update_info', { gid: activeGroup.gid, pinnedText: $('giPinInput').value.trim() });
+        showToast(t('pinSavedToast'));
+      };
+
+      $('giLeaveGroupBtn').onclick = function () {
+        if (!activeGroup) return;
+        var targetGid = activeGroup.gid;
+        openConfirmModal({
+          title: t('btnLeaveGroup'),
+          message: t('confirmLeaveGroup'),
+          confirmText: t('btnLeaveGroup'),
+          svg: '<svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
+          onConfirm: function () {
+            socket.emit('group_remove_member', { gid: targetGid });
+            $('groupInfoModal').classList.add('hidden');
+            $('groupChatView').classList.add('hidden');
+            activeGroup = null;
+          }
+        });
+      };
+
+      // Group Composer & Fun Actions
+      function sendGroupText() {
+        if (!activeGroup) return;
+        var text = $('groupInput').value.trim();
+        if (!text) return;
+        socket.emit('group_send_message', {
+          gid: activeGroup.gid,
+          type: 'text',
+          content: text,
+          replyTo: groupReplyState
+        });
+        playSound('send');
+        $('groupInput').value = '';
+        $('groupInput').style.height = 'auto';
+        groupReplyState = null;
+        $('groupReplyBanner').classList.add('hidden');
+        $('groupEmojiPicker').classList.add('hidden');
+        if (gTypingSent) {
+          gTypingSent = false;
+          socket.emit('group_typing', { gid: activeGroup.gid, isTyping: false });
+        }
+      }
+
+      $('groupSendBtn').onclick = sendGroupText;
+      $('groupInput').onkeydown = function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendGroupText(); }
+      };
+      $('groupInput').oninput = function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 110) + 'px';
+        if (!activeGroup) return;
+        if (!gTypingSent) {
+          gTypingSent = true;
+          socket.emit('group_typing', { gid: activeGroup.gid, isTyping: true });
+        }
+        clearTimeout(gTypingTimer);
+        gTypingTimer = setTimeout(function () {
+          gTypingSent = false;
+          if (activeGroup) socket.emit('group_typing', { gid: activeGroup.gid, isTyping: false });
+        }, 1400);
+      };
+
+      $('groupCancelReplyBtn').onclick = function () {
+        groupReplyState = null;
+        $('groupReplyBanner').classList.add('hidden');
+      };
+      $('groupEmojiBtn').onclick = function () { $('groupEmojiPicker').classList.toggle('hidden'); };
+      $('groupImageBtn').onclick = function () { if (activeGroup) $('groupImageInput').click(); };
+      $('groupImageInput').onchange = function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file || !activeGroup) return;
+        compressImageFile(file, 780, 0.76, function (dataUrl) {
+          socket.emit('group_send_message', {
+            gid: activeGroup.gid,
+            type: 'image',
+            content: dataUrl,
+            replyTo: groupReplyState
+          });
+          playSound('send');
+          groupReplyState = null;
+          $('groupReplyBanner').classList.add('hidden');
+          $('groupImageInput').value = '';
+        });
+      };
+
+      function stopGroupRecording(cancelOnly) {
+        clearInterval(gRecTimerId);
+        $('groupRecordingBanner').classList.add('hidden');
+        if (gMediaRecorder && gMediaRecorder.state !== 'inactive') {
+          if (cancelOnly) { gMediaRecorder.ondataavailable = null; gMediaRecorder.onstop = null; }
+          try { gMediaRecorder.stop(); } catch (e) {}
+          if (gMediaRecorder.stream) gMediaRecorder.stream.getTracks().forEach(function (tr) { tr.stop(); });
+        }
+        if (cancelOnly) gAudioChunks = [];
+      }
+
+      $('groupMicBtn').onclick = function () {
+        if (!activeGroup) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          showToast(t('micUnsupported'));
+          return;
+        }
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          gAudioChunks = [];
+          gRecSeconds = 0;
+          $('groupRecordingTimer').textContent = '00:00';
+          $('groupRecordingBanner').classList.remove('hidden');
+          gMediaRecorder = new MediaRecorder(stream);
+          gMediaRecorder.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) gAudioChunks.push(ev.data); };
+          gMediaRecorder.start();
+          gRecTimerId = setInterval(function () {
+            gRecSeconds++;
+            var m = Math.floor(gRecSeconds / 60), s = gRecSeconds % 60;
+            $('groupRecordingTimer').textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+            if (gRecSeconds >= 40) $('groupSendRecordBtn').click();
+          }, 1000);
+        }).catch(function () { showToast(t('micDenied')); });
+      };
+
+      $('groupCancelRecordBtn').onclick = function () { stopGroupRecording(true); };
+      $('groupSendRecordBtn').onclick = function () {
+        if (!gMediaRecorder || gMediaRecorder.state === 'inactive') return;
+        var dur = gRecSeconds;
+        gMediaRecorder.onstop = function () {
+          var blob = new Blob(gAudioChunks, { type: gMediaRecorder.mimeType || 'audio/webm' });
+          gAudioChunks = [];
+          if (blob.size > 1900000) return;
+          var reader = new FileReader();
+          reader.onloadend = function () {
+            if (!activeGroup) return;
+            socket.emit('group_send_message', {
+              gid: activeGroup.gid,
+              type: 'audio',
+              content: reader.result,
+              duration: dur,
+              replyTo: groupReplyState
+            });
+            playSound('send');
+            groupReplyState = null;
+            $('groupReplyBanner').classList.add('hidden');
+          };
+          reader.readAsDataURL(blob);
+        };
+        stopGroupRecording(false);
+      };
+
+      $('groupLeaveViewBtn').onclick = function () {
+        stopGroupRecording(true);
+        activeGroup = null;
+        $('groupChatView').classList.add('hidden');
+      };
+
+      var groupDiceToggle = false;
+      $('groupDiceBtn').onclick = function () {
+        if (!activeGroup) return;
+        groupDiceToggle = !groupDiceToggle;
+        socket.emit('group_roll_fun', {
+          gid: activeGroup.gid,
+          kind: groupDiceToggle ? 'topic' : 'dice',
+          lang: prefs.lang
+        });
+      };
+
+      $('groupPollBtn').onclick = function () {
+        if (!activeGroup) return;
+        $('pollQuestionInput').value = '';
+        $('pollOpt1').value = '';
+        $('pollOpt2').value = '';
+        $('pollOpt3').value = '';
+        $('pollOpt4').value = '';
+        $('groupPollModal').classList.remove('hidden');
+      };
+      $('closePollModalBtn').onclick = function () { $('groupPollModal').classList.add('hidden'); };
+      $('submitPollBtn').onclick = function () {
+        if (!activeGroup) return;
+        var q = $('pollQuestionInput').value.trim();
+        var opts = [$('pollOpt1').value.trim(), $('pollOpt2').value.trim(), $('pollOpt3').value.trim(), $('pollOpt4').value.trim()].filter(Boolean);
+        if (!q || opts.length < 2) return;
+        socket.emit('group_send_message', {
+          gid: activeGroup.gid,
+          type: 'poll',
+          poll: { question: q, options: opts }
+        });
+        $('groupPollModal').classList.add('hidden');
+      };
+
+      // Group Socket Listeners
+      socket.on('groups_synced', function (data) {
+        groupsList = (data && Array.isArray(data.groups)) ? data.groups : [];
+        if (!$('viewGroups').classList.contains('hidden')) renderGroupsList();
+      });
+
+      socket.on('group_added', function (data) {
+        if (!data || !data.group) return;
+        var g = data.group;
+        var idx = -1;
+        for (var i = 0; i < groupsList.length; i++) if (groupsList[i].gid === g.gid) { idx = i; break; }
+        if (idx !== -1) groupsList[idx] = g;
+        else groupsList.unshift(g);
+
+        if (!$('viewGroups').classList.contains('hidden')) renderGroupsList();
+        if (data.openNow) {
+          socket.emit('group_open', { gid: g.gid });
+        } else {
+          groupUnread[g.gid] = (groupUnread[g.gid] || 0) + 1;
+          updateGroupBadges();
+        }
+      });
+
+      socket.on('group_updated', function (data) {
+        if (!data || !data.group) return;
+        var g = data.group;
+        for (var i = 0; i < groupsList.length; i++) {
+          if (groupsList[i].gid === g.gid) { groupsList[i] = g; break; }
+        }
+        if (activeGroup && activeGroup.gid === g.gid) {
+          activeGroup = g;
+          renderGroupHeader();
+          if (!$('groupInfoModal').classList.contains('hidden')) openGroupInfoModal();
+        }
+        if (!$('viewGroups').classList.contains('hidden')) renderGroupsList();
+      });
+
+      socket.on('group_removed', function (data) {
+        if (!data || !data.gid) return;
+        groupsList = groupsList.filter(function (g) { return g.gid !== data.gid; });
+        delete groupUnread[data.gid];
+        updateGroupBadges();
+        if (activeGroup && activeGroup.gid === data.gid) {
+          activeGroup = null;
+          $('groupInfoModal').classList.add('hidden');
+          $('groupChatView').classList.add('hidden');
+        }
+        if (!$('viewGroups').classList.contains('hidden')) renderGroupsList();
+      });
+
+      socket.on('group_opened', function (data) {
+        if (!data || !data.group) return;
+        activeGroup = data.group;
+        groupUnread[activeGroup.gid] = 0;
+        updateGroupBadges();
+        groupReplyState = null;
+
+        $('groupChatView').classList.remove('hidden');
+        $('groupReplyBanner').classList.add('hidden');
+        $('groupRecordingBanner').classList.add('hidden');
+        $('groupEmojiPicker').classList.add('hidden');
+        $('groupTypingLine').classList.add('hidden');
+        $('groupMessages').innerHTML = '';
+
+        renderGroupHeader();
+        (data.messages || []).forEach(renderGroupMessageNode);
+      });
+
+      socket.on('group_message', function (data) {
+        if (!data || !data.message) return;
+        var gid = data.gid;
+        var msg = data.message;
+
+        for (var i = 0; i < groupsList.length; i++) {
+          if (groupsList[i].gid === gid) {
+            groupsList[i].lastActivity = msg.timestamp;
+            if (msg.type !== 'system') {
+              groupsList[i].lastMessagePreview = msg.senderName + ': ' + (msg.type === 'text' ? msg.content.slice(0, 60) : '[' + msg.type + ']');
+            }
+            break;
+          }
+        }
+        groupsList.sort(function (a, b) { return (b.lastActivity || 0) - (a.lastActivity || 0); });
+
+        if (activeGroup && activeGroup.gid === gid && !$('groupChatView').classList.contains('hidden')) {
+          $('groupTypingLine').classList.add('hidden');
+          renderGroupMessageNode(msg);
+          if (!profile || msg.senderUid !== profile.uid) playSound('receive');
+        } else {
+          if (!profile || msg.senderUid !== profile.uid) {
+            groupUnread[gid] = (groupUnread[gid] || 0) + 1;
+            updateGroupBadges();
+          }
+        }
+        if (!$('viewGroups').classList.contains('hidden')) renderGroupsList();
+      });
+
+      socket.on('group_message_updated', function (data) {
+        if (!data || !data.message || !activeGroup || activeGroup.gid !== data.gid) return;
+        renderGroupMessageNode(data.message);
+      });
+
+      socket.on('group_partner_typing', function (data) {
+        if (!activeGroup || !data || data.gid !== activeGroup.gid) return;
+        if (data.isTyping) {
+          $('groupTypingLine').textContent = t('groupTypingText').replace('{n}', data.name || '');
+          $('groupTypingLine').classList.remove('hidden');
+        } else {
+          $('groupTypingLine').classList.add('hidden');
+        }
       });
 
       // ==================== INIT & AUTH VERIFICATION ====================
