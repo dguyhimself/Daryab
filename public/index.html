@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#E11D48" />
-  <title>دریاب | گفتگوی تصادفی افغانستان</title>
+  <title>هم‌صحبت | گفتگوی تصادفی افغانستان</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -641,7 +641,15 @@
     }
 
     .page-container { max-width: 1120px; margin: 0 auto; }
-    .container-narrow { max-width: 680px; margin: 0 auto; }
+    .container-narrow {
+      max-width: 680px;
+      margin: 0 auto;
+      transition: max-width 0.2s ease;
+    }
+
+    @media (min-width: 820px) {
+      .container-narrow { max-width: 940px; }
+    }
 
     .dash-grid {
       display: grid;
@@ -915,15 +923,169 @@
       gap: 12px;
     }
 
-    /* Posts / Saved Cards */
-    .post-card,
+/* ==================== CLEAN RESPONSIVE GRIDS & CARDS ==================== */
+    /* Header Section Banners */
+    .section-header-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (min-width: 580px) {
+      .section-header-banner {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    /* Responsive Grid Containers */
+    .responsive-card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 680px) {
+      .responsive-card-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+    }
+
+    /* Groups Card Polish */
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      min-width: 0;
+    }
+    .group-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--primary);
+    }
+    .group-card:active { transform: scale(0.98); }
+
+    .group-info-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .group-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .group-title-text {
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .group-members-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--bg-secondary);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .group-preview-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.4;
+    }
+
+    /* Saved Contacts Card Polish */
     .saved-contact-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 18px;
-      margin-bottom: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
       box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.18s ease;
+    }
+    .saved-contact-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .saved-card-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .saved-card-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .saved-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .saved-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .saved-actions-grid .btn-primary {
+      grid-column: span 2;
+    }
+
+    /* Posts Card Polish */
+    .post-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s ease, box-shadow 0.18s ease;
+    }
+    .post-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
     }
 
     .post-image {
@@ -1477,7 +1639,7 @@
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(0, 0, 0, 0.92);
-      z-index: 150;
+      z-index: 170;
       display: -webkit-flex;
       display: flex;
       -webkit-align-items: center;
@@ -2789,18 +2951,31 @@
       color: var(--primary);
     }
 
-    .quick-react-strip {
+    .group-react-popover {
+      position: fixed;
+      z-index: 65;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 99px;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: var(--shadow-lg);
+      animation: scalePop 0.14s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .group-react-pop-btn {
+      font-size: 19px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
       display: inline-flex;
-      gap: 3px;
-      margin-inline-start: 4px;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
-    .quick-react-btn {
-      font-size: 13px;
-      padding: 1px 4px;
-      border-radius: 6px;
-      opacity: 0.75;
-    }
-    .quick-react-btn:hover { opacity: 1; background: var(--bg-secondary); }
+    .group-react-pop-btn:hover { background: var(--bg-secondary); transform: scale(1.16); }
+    .group-react-pop-btn.is-mine { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px var(--primary); }
 
     /* Interactive Poll */
     .poll-card {
@@ -3327,32 +3502,32 @@
 
         <!-- ==================== GROUPS VIEW ==================== -->
         <section id="viewGroups" class="container-narrow hidden anim-fade">
-          <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div class="section-header-banner">
             <div>
               <h2 style="font-size:18px; font-weight:800;" data-i18n="groupsPageTitle">گروه‌های گفتگو</h2>
-              <p style="font-size:12.5px; color:var(--text-muted);" data-i18n="groupsPageSub">گروه بسازید، دوستانتان را با نام کاربری اضافه کنید و با هم سرگرم شوید</p>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-top:3px;" data-i18n="groupsPageSub">گروه بسازید، دوستانتان را با نام کاربری اضافه کنید و با هم سرگرم شوید</p>
             </div>
-            <button id="openCreateGroupBtn" type="button" class="btn btn-primary" style="min-height:40px; padding:8px 14px; font-size:13px;">
+            <button id="openCreateGroupBtn" type="button" class="btn btn-primary" style="min-height:40px; padding:8px 18px; font-size:13px; border-radius:99px; flex-shrink:0;">
               <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               <span data-i18n="btnCreateGroup">گروه جدید</span>
             </button>
           </div>
-          <div id="groupsListContainer"></div>
+          <div id="groupsListContainer" class="responsive-card-grid"></div>
         </section>
 
         <!-- ==================== SAVED CONTACTS VIEW ==================== -->
         <section id="viewSaved" class="container-narrow hidden anim-fade">
-          <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div class="section-header-banner">
             <div>
               <h2 style="font-size:18px; font-weight:800;" data-i18n="savedPageTitle">هم‌صحبت‌های ذخیره‌شده</h2>
-              <p style="font-size:12.5px; color:var(--text-muted);" data-i18n="savedPageSub">اگر آنلاین باشند می‌توانید درخواست گفتگوی دوباره بدهید</p>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-top:3px;" data-i18n="savedPageSub">اگر آنلاین باشند می‌توانید درخواست گفتگوی دوباره بدهید</p>
             </div>
-            <button id="refreshSavedBtn" class="btn btn-secondary" style="min-height:38px; padding:6px 12px; font-size:12.5px;">
+            <button id="refreshSavedBtn" class="btn btn-secondary" style="min-height:38px; padding:6px 16px; font-size:12.5px; border-radius:99px; flex-shrink:0;">
               <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
               <span data-i18n="btnRefresh">بروزرسانی</span>
             </button>
           </div>
-          <div id="savedContactsList"></div>
+          <div id="savedContactsList" class="responsive-card-grid"></div>
         </section>
 
         <!-- ==================== POSTS VIEW ==================== -->
@@ -3382,7 +3557,7 @@
             </div>
           </div>
 
-          <div id="myPostsFeed"></div>
+          <div id="myPostsFeed" class="responsive-card-grid"></div>
         </section>
 
         <!-- ==================== SETTINGS VIEW ==================== -->
@@ -3827,6 +4002,8 @@
 
       <div id="groupMessages" class="chat-messages"></div>
 
+      <div id="groupReactPopover" class="group-react-popover hidden"></div>
+
       <div id="groupTypingLine" class="hidden" style="padding:2px 16px 6px; font-size:11.5px; font-weight:700; color:var(--primary); max-width:780px; width:100%; margin:0 auto;"></div>
 
       <div id="groupReplyBanner" class="reply-banner hidden">
@@ -3962,7 +4139,7 @@
     </div>
 
     <!-- ==================== PARTNER PROFILE MODAL ==================== -->
-    <div id="partnerModal" class="overlay hidden">
+    <div id="partnerModal" class="overlay hidden" style="z-index: 155;">
       <div id="partnerModalCard" class="modal-card anim-pop" style="text-align:center;">
         <div id="modalPartnerBanner" class="modal-banner banner-preset-classic">
           <button id="closePartnerModalBtn" class="btn-icon" style="position:absolute; top:12px; inset-inline-end:12px; background:rgba(0,0,0,0.45); color:#fff; border:none;">
@@ -4026,8 +4203,8 @@
       </div>
     </div>
 
-    <!-- ==================== SEND GIFT MODAL ==================== -->
-    <div id="giftModal" class="overlay hidden">
+<!-- ==================== SEND GIFT MODAL ==================== -->
+    <div id="giftModal" class="overlay hidden" style="z-index: 158;">
       <div class="modal-card anim-pop">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <h3 style="font-size:18px; font-weight:800;" data-i18n="giftModalTitle">ارسال هدیه</h3>
@@ -6396,6 +6573,7 @@
         if (!savedContacts.length) {
           var empty = document.createElement('div');
           empty.className = 'card';
+          empty.style.gridColumn = '1 / -1';
           empty.style.textAlign = 'center';
           empty.style.color = 'var(--text-muted)';
           empty.textContent = t('noSavedYet');
@@ -6411,28 +6589,24 @@
           card.className = 'saved-contact-card anim-slide';
 
           var top = document.createElement('div');
-          top.style.display = 'flex';
-          top.style.alignItems = 'center';
-          top.style.gap = '12px';
+          top.className = 'saved-card-top';
 
           var av = document.createElement('div');
           av.className = 'avatar-sm';
-          av.style.width = '52px';
-          av.style.height = '52px';
+          av.style.width = '48px';
+          av.style.height = '48px';
           renderAvatar(av, contact.avatar, contact.name);
+          applyAvatarFrame(av, contact.avatarFrame);
 
-          var info = document.createElement('div');
-          info.style.flex = '1';
-          info.style.minWidth = '0';
+          var meta = document.createElement('div');
+          meta.className = 'saved-card-meta';
 
           var nameRow = document.createElement('div');
-          nameRow.style.display = 'flex';
-          nameRow.style.alignItems = 'center';
-          nameRow.style.justifyContent = 'space-between';
-          nameRow.style.gap = '8px';
+          nameRow.className = 'saved-name-row';
 
-          var nm = document.createElement('strong');
-          nm.style.fontSize = '16px';
+          var nm = document.createElement('span');
+          nm.style.fontWeight = '800';
+          nm.style.fontSize = '14.5px';
           setNameWithBadge(nm, contact.name + ', ' + contact.age, contact.isVerified);
 
           var badge = document.createElement('span');
@@ -6443,15 +6617,14 @@
           nameRow.appendChild(badge);
 
           var sub = document.createElement('div');
-          sub.style.fontSize = '12.5px';
+          sub.style.fontSize = '12px';
           sub.style.color = 'var(--text-muted)';
-          sub.style.marginTop = '3px';
-          sub.textContent = getProvinceName(contact.province) + ' • ' + getJobName(contact.job) + ' • ' + (contact.likes || 0) + ' ' + t('likesWord');
+          sub.textContent = getProvinceName(contact.province) + ' • ' + getJobName(contact.job);
 
-          info.appendChild(nameRow);
-          info.appendChild(sub);
+          meta.appendChild(nameRow);
+          meta.appendChild(sub);
           top.appendChild(av);
-          top.appendChild(info);
+          top.appendChild(meta);
           card.appendChild(top);
 
           var giftRow = document.createElement('div');
@@ -6460,18 +6633,13 @@
           card.appendChild(giftRow);
 
           var actions = document.createElement('div');
-          actions.style.display = 'flex';
-          actions.style.flexWrap = 'wrap';
-          actions.style.gap = '8px';
-          actions.style.marginTop = '12px';
+          actions.className = 'saved-actions-grid';
 
           var chatBtn = document.createElement('button');
           chatBtn.type = 'button';
           chatBtn.className = 'btn btn-primary';
-          chatBtn.style.minHeight = '38px';
-          chatBtn.style.padding = '6px 14px';
-          chatBtn.style.fontSize = '13px';
-          chatBtn.style.flex = '1';
+          chatBtn.style.minHeight = '36px';
+          chatBtn.style.fontSize = '12.5px';
           chatBtn.disabled = state !== 'online';
           chatBtn.textContent = t('btnChatAgain');
           chatBtn.onclick = function () {
@@ -6481,9 +6649,8 @@
           var viewBtn = document.createElement('button');
           viewBtn.type = 'button';
           viewBtn.className = 'btn btn-secondary';
-          viewBtn.style.minHeight = '38px';
-          viewBtn.style.padding = '6px 12px';
-          viewBtn.style.fontSize = '13px';
+          viewBtn.style.minHeight = '32px';
+          viewBtn.style.fontSize = '12px';
           viewBtn.textContent = t('btnViewProfile');
           viewBtn.onclick = function () {
             openPartnerModal(contact, true);
@@ -6492,25 +6659,14 @@
           var delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'btn btn-secondary';
-          delBtn.style.minHeight = '38px';
-          delBtn.style.padding = '6px 12px';
-          delBtn.style.fontSize = '13px';
+          delBtn.style.minHeight = '32px';
+          delBtn.style.fontSize = '12px';
           delBtn.textContent = t('btnRemoveSaved');
           delBtn.onclick = function () { removeSavedContact(contact.uid, true); };
-
-          var blkBtn = document.createElement('button');
-          blkBtn.type = 'button';
-          blkBtn.className = 'btn btn-danger';
-          blkBtn.style.minHeight = '38px';
-          blkBtn.style.padding = '6px 12px';
-          blkBtn.style.fontSize = '13px';
-          blkBtn.textContent = t('btnBlockUser');
-          blkBtn.onclick = function () { blockUidPermanently(contact.uid); };
 
           actions.appendChild(chatBtn);
           actions.appendChild(viewBtn);
           actions.appendChild(delBtn);
-          actions.appendChild(blkBtn);
           card.appendChild(actions);
 
           list.appendChild(card);
@@ -9181,6 +9337,7 @@ function hasActiveAdvFilters() {
       var groupsList = [];
       var groupUnread = {};
       var activeGroup = null;
+      var pendingOpenGid = null;
       var groupReplyState = null;
       var groupSearchTimer = null;
       var groupSearchContext = 'create'; // 'create' | 'info'
@@ -9221,7 +9378,7 @@ function hasActiveAdvFilters() {
         }
       }
 
-      function renderGroupsList() {
+    function renderGroupsList() {
         var box = $('groupsListContainer');
         if (!box) return;
         box.innerHTML = '';
@@ -9229,6 +9386,7 @@ function hasActiveAdvFilters() {
         if (!groupsList.length) {
           var empty = document.createElement('div');
           empty.className = 'card';
+          empty.style.gridColumn = '1 / -1';
           empty.style.textAlign = 'center';
           empty.style.color = 'var(--text-muted)';
           empty.textContent = t('noGroupsYet');
@@ -9245,41 +9403,29 @@ function hasActiveAdvFilters() {
           renderGroupAvatar(av, g);
 
           var info = document.createElement('div');
-          info.style.flex = '1';
-          info.style.minWidth = '0';
+          info.className = 'group-info-wrap';
 
-          var top = document.createElement('div');
-          top.style.display = 'flex';
-          top.style.justifyContent = 'space-between';
-          top.style.alignItems = 'center';
-          top.style.gap = '8px';
+          var titleRow = document.createElement('div');
+          titleRow.className = 'group-title-row';
 
-          var nm = document.createElement('strong');
-          nm.style.fontSize = '15.5px';
-          nm.style.whiteSpace = 'nowrap';
-          nm.style.overflow = 'hidden';
-          nm.style.textOverflow = 'ellipsis';
+          var nm = document.createElement('span');
+          nm.className = 'group-title-text';
           nm.textContent = g.name;
 
-          var cnt = document.createElement('span');
-          cnt.style.fontSize = '11.5px';
-          cnt.style.color = 'var(--text-muted)';
-          cnt.textContent = (g.memberUids ? g.memberUids.length : 1) + ' ' + t('membersWord');
+          var pill = document.createElement('span');
+          pill.className = 'group-members-pill';
+          pill.innerHTML = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><span>' + (g.memberUids ? g.memberUids.length : 1) + '</span>';
 
-          top.appendChild(nm);
-          top.appendChild(cnt);
+          titleRow.appendChild(nm);
+          titleRow.appendChild(pill);
 
-          var sub = document.createElement('div');
-          sub.style.fontSize = '12.5px';
-          sub.style.color = 'var(--text-muted)';
-          sub.style.marginTop = '4px';
-          sub.style.whiteSpace = 'nowrap';
-          sub.style.overflow = 'hidden';
-          sub.style.textOverflow = 'ellipsis';
-          sub.textContent = g.lastMessagePreview || g.description || '';
+          var prev = document.createElement('div');
+          prev.className = 'group-preview-text';
+          prev.textContent = g.lastMessagePreview || g.description || '';
 
-          info.appendChild(top);
-          info.appendChild(sub);
+          info.appendChild(titleRow);
+          info.appendChild(prev);
+
           card.appendChild(av);
           card.appendChild(info);
 
@@ -9291,17 +9437,42 @@ function hasActiveAdvFilters() {
             card.appendChild(ub);
           }
 
+          var arrow = document.createElement('svg');
+          arrow.setAttribute('class', 'icon icon-sm flip-rtl');
+          arrow.setAttribute('style', 'color:var(--text-muted); opacity:0.6;');
+          arrow.setAttribute('viewBox', '0 0 24 24');
+          arrow.innerHTML = '<polyline points="9 18 15 12 9 6"/>';
+          card.appendChild(arrow);
+
           card.onclick = function () {
             if (!socket.connected) { showToast(t('connWait')); return; }
+            if (pendingOpenGid === g.gid) return;
+            pendingOpenGid = g.gid;
+
             groupUnread[g.gid] = 0;
             updateGroupBadges();
-            renderGroupsList();
-            socket.emit('group_open', { gid: g.gid });
+            var unreadBadge = card.querySelector('.nav-badge');
+            if (unreadBadge) unreadBadge.remove();
+
+            activeGroup = g;
+            groupReplyState = null;
+            closeGroupReactPopover();
+            $('groupChatView').classList.remove('hidden');
+            $('groupReplyBanner').classList.add('hidden');
+            $('groupRecordingBanner').classList.add('hidden');
+            $('groupEmojiPicker').classList.add('hidden');
+            $('groupTypingLine').classList.add('hidden');
+            renderGroupHeader();
+            $('groupMessages').innerHTML = '<div class="system-msg chat-card-dir">...</div>';
+
+            socket.emit('group_open', {
+              gid: g.gid,
+              hasGroup: Boolean(g && Array.isArray(g.members))
+            });
           };
           box.appendChild(card);
         });
       }
-
       // Build emoji picker for group
       (function () {
         var gp = $('groupEmojiPicker');
@@ -9323,6 +9494,68 @@ function hasActiveAdvFilters() {
           if (activeGroup.members[i].uid === uid) return activeGroup.members[i];
         }
         return null;
+      }
+
+      var GROUP_REACTION_EMOJIS = ['❤️', '😂', '🔥', '👍', '😮', '😢', '👏'];
+      var activeReactMsgId = null;
+
+      function closeGroupReactPopover() {
+        activeReactMsgId = null;
+        if ($('groupReactPopover')) $('groupReactPopover').classList.add('hidden');
+      }
+
+      function openGroupReactPopover(anchorBtn, msg) {
+        var pop = $('groupReactPopover');
+        if (!pop || !activeGroup || !msg) return;
+
+        if (!pop.classList.contains('hidden') && activeReactMsgId === msg.id) {
+          closeGroupReactPopover();
+          return;
+        }
+
+        activeReactMsgId = msg.id;
+        pop.innerHTML = '';
+        var reacts = (msg.reactions && typeof msg.reactions === 'object') ? msg.reactions : {};
+
+        GROUP_REACTION_EMOJIS.forEach(function (em) {
+          var arr = Array.isArray(reacts[em]) ? reacts[em] : [];
+          var isMine = profile && arr.indexOf(profile.uid) !== -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'group-react-pop-btn' + (isMine ? ' is-mine' : '');
+          btn.textContent = em;
+          btn.onclick = function (e) {
+            e.stopPropagation();
+            closeGroupReactPopover();
+            if (!activeGroup) return;
+            socket.emit('group_message_react', { gid: activeGroup.gid, messageId: msg.id, emoji: em });
+          };
+          pop.appendChild(btn);
+        });
+
+        pop.classList.remove('hidden');
+        var rect = anchorBtn.getBoundingClientRect();
+        var popW = pop.offsetWidth || 240;
+        var popH = pop.offsetHeight || 44;
+
+        var left = rect.left + (rect.width / 2) - (popW / 2);
+        left = Math.max(10, Math.min(window.innerWidth - popW - 10, left));
+
+        var top = rect.top - popH - 8;
+        if (top < 74) top = rect.bottom + 8;
+
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+      }
+
+      document.addEventListener('click', function (e) {
+        var pop = $('groupReactPopover');
+        if (pop && !pop.classList.contains('hidden') && !pop.contains(e.target)) {
+          closeGroupReactPopover();
+        }
+      });
+      if ($('groupMessages')) {
+        $('groupMessages').addEventListener('scroll', closeGroupReactPopover, { passive: true });
       }
 
       function renderGroupHeader() {
@@ -9518,19 +9751,16 @@ function hasActiveAdvFilters() {
           };
           footer.appendChild(rep);
 
-          var reactStrip = document.createElement('span');
-          reactStrip.className = 'quick-react-strip';
-          ['❤️', '😂', '🔥', '👍'].forEach(function (em) {
-            var rb = document.createElement('button');
-            rb.type = 'button';
-            rb.className = 'quick-react-btn';
-            rb.textContent = em;
-            rb.onclick = function () {
-              socket.emit('group_message_react', { gid: activeGroup.gid, messageId: msg.id, emoji: em });
-            };
-            reactStrip.appendChild(rb);
-          });
-          footer.appendChild(reactStrip);
+        var reactBtn = document.createElement('button');
+          reactBtn.type = 'button';
+          reactBtn.className = 'msg-mini-btn';
+          reactBtn.setAttribute('aria-label', 'React');
+          reactBtn.innerHTML = '<svg class="icon" style="width:13px;height:13px;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>';
+          reactBtn.onclick = function (e) {
+            e.stopPropagation();
+            openGroupReactPopover(reactBtn, msg);
+          };
+          footer.appendChild(reactBtn);
 
           if (isMe && msg.type === 'text') {
             var edBtn = document.createElement('button');
@@ -9973,6 +10203,8 @@ function hasActiveAdvFilters() {
 
       $('groupLeaveViewBtn').onclick = function () {
         stopGroupRecording(true);
+        closeGroupReactPopover();
+        pendingOpenGid = null;
         activeGroup = null;
         $('groupChatView').classList.add('hidden');
       };
@@ -10050,11 +10282,13 @@ function hasActiveAdvFilters() {
 
       socket.on('group_removed', function (data) {
         if (!data || !data.gid) return;
+        if (pendingOpenGid === data.gid) pendingOpenGid = null;
         groupsList = groupsList.filter(function (g) { return g.gid !== data.gid; });
         delete groupUnread[data.gid];
         updateGroupBadges();
         if (activeGroup && activeGroup.gid === data.gid) {
           activeGroup = null;
+          closeGroupReactPopover();
           $('groupInfoModal').classList.add('hidden');
           $('groupChatView').classList.add('hidden');
         }
@@ -10062,8 +10296,25 @@ function hasActiveAdvFilters() {
       });
 
       socket.on('group_opened', function (data) {
-        if (!data || !data.group) return;
-        activeGroup = data.group;
+        if (!data) return;
+        var targetGid = data.gid || (data.group && data.group.gid);
+        if (!targetGid) return;
+        if (pendingOpenGid && pendingOpenGid !== targetGid) return;
+        if ($('groupChatView').classList.contains('hidden') && !data.group) return;
+        pendingOpenGid = null;
+
+        if (data.group) {
+          activeGroup = data.group;
+          for (var i = 0; i < groupsList.length; i++) {
+            if (groupsList[i].gid === activeGroup.gid) { groupsList[i] = activeGroup; break; }
+          }
+        } else if (activeGroup && Array.isArray(data.onlineUids) && Array.isArray(activeGroup.members)) {
+          activeGroup.members.forEach(function (m) {
+            m.online = data.onlineUids.indexOf(m.uid) !== -1;
+          });
+        }
+
+        if (!activeGroup) return;
         groupUnread[activeGroup.gid] = 0;
         updateGroupBadges();
         groupReplyState = null;
