@@ -1247,6 +1247,7 @@ function disconnectPair(uid, reason = 'left', exceptSocketId = null) {
 
   const partnerUid = user.partnerUid;
   const partner = sessions.get(partnerUid);
+  activeChatBuffers.delete(getPairKey(uid, partnerUid));
 
   user.lastPartnerUid = partnerUid;
   user.partnerUid = null;
@@ -1391,30 +1392,32 @@ async function startPairChat(userA, userB, isDirect = false) {
   activeChatBuffers.set(pairKey, []);
 
   const isMutual = await checkIsMutual(userA.uid, userB.uid);
-
-  emitToUid(userA.uid, 'match_found', {
-    partner: userB.profile,
-    isDirect,
-    isMutual
-  });
-
-  emitToUid(userB.uid, 'match_found', {
-    partner: userA.profile,
-    isDirect,
-    isMutual
-  });
+  let historyMessages = [];
 
   if (isMutual && isDbReady()) {
     try {
       const conv = await Conversation.findOne({ pairKey }).lean();
-      if (conv && Array.isArray(conv.messages) && conv.messages.length > 0) {
-        emitToUid(userA.uid, 'chat_history', { messages: conv.messages, isMutual: true });
-        emitToUid(userB.uid, 'chat_history', { messages: conv.messages, isMutual: true });
+      if (conv && Array.isArray(conv.messages)) {
+        historyMessages = conv.messages;
       }
     } catch (err) {
       console.error('Load chat history error:', err.message);
     }
   }
+
+  emitToUid(userA.uid, 'match_found', {
+    partner: userB.profile,
+    isDirect,
+    isMutual,
+    historyMessages
+  });
+
+  emitToUid(userB.uid, 'match_found', {
+    partner: userA.profile,
+    isDirect,
+    isMutual,
+    historyMessages
+  });
 }
 
 function attemptMatch(uid) {
@@ -1507,12 +1510,28 @@ async function hydrateUserSession(socket, uid) {
     // Sync active search or live chatroom onto this newly opened device
     if (session.inQueue) {
       socket.emit('searching');
-    } else if (session.partnerUid) {
+} else if (session.partnerUid) {
       const partner = sessions.get(session.partnerUid);
       if (partner && partner.profile) {
+        const pairKey = getPairKey(uid, session.partnerUid);
+        const isMutual = await checkIsMutual(uid, session.partnerUid);
+        let historyMessages = [];
+        if (isMutual) {
+          try {
+            const conv = await Conversation.findOne({ pairKey }).lean();
+            if (conv && Array.isArray(conv.messages)) {
+              historyMessages = conv.messages;
+            }
+          } catch (err) {
+            console.error('Resume chat history error:', err.message);
+          }
+        }
+
         socket.emit('chat_resumed', {
           partner: partner.profile,
           isDirect: Boolean(session.isDirectChat),
+          isMutual,
+          historyMessages,
           likedInCurrentChat: Boolean(session.likedInCurrentChat),
           likedPostIds: Array.from(session.likedPostIds),
           messages: session.chatMessages.map((m) => ({
@@ -2546,7 +2565,7 @@ socket.on('save_partner', async () => {
 
       if (isDbReady() && buf.length > 0) {
         try {
-          await Conversation.updateOne(
+        await Conversation.updateOne(
             { pairKey },
             {
               $setOnInsert: { uids: [uid, partner.uid] },
@@ -2555,6 +2574,7 @@ socket.on('save_partner', async () => {
             },
             { upsert: true }
           );
+          activeChatBuffers.set(pairKey, []);
         } catch (err) {
           console.error('Flush mutual chat buffer error:', err.message);
         }
