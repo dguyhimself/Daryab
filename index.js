@@ -174,6 +174,83 @@ const reportSchema = new mongoose.Schema({
 const User = mongoose.model('User', userSchema);
 const Report = mongoose.model('Report', reportSchema);
 
+const groupMessageSchema = new mongoose.Schema({
+  id: { type: String, required: true, index: true },
+  gid: { type: String, required: true, index: true },
+  senderUid: { type: String, required: true },
+  senderName: { type: String, default: 'User' },
+  senderAvatar: { type: String, default: '' },
+  senderVerified: { type: Boolean, default: false },
+  senderFrame: { type: String, default: 'none' },
+  type: { type: String, enum: ['text', 'image', 'audio', 'system', 'poll'], default: 'text' },
+  content: { type: String, default: '' },
+  duration: { type: Number, default: 0 },
+  replyTo: { type: mongoose.Schema.Types.Mixed, default: null },
+  poll: { type: mongoose.Schema.Types.Mixed, default: null },
+  reactions: { type: mongoose.Schema.Types.Mixed, default: {} },
+  edited: { type: Boolean, default: false },
+  deleted: { type: Boolean, default: false },
+  timestamp: { type: Number, default: Date.now, index: true },
+  expiresAt: { type: Date, default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), expires: 0 }
+});
+
+const groupSchema = new mongoose.Schema({
+  gid: { type: String, required: true, unique: true, index: true },
+  name: { type: String, required: true, maxlength: 40 },
+  description: { type: String, default: '', maxlength: 160 },
+  avatar: { type: String, default: '' },
+  themeColor: { type: String, default: 'classic', maxlength: 24 },
+  creatorUid: { type: String, required: true, index: true },
+  adminUids: { type: [String], default: [] },
+  memberUids: { type: [String], default: [], index: true },
+  pinnedText: { type: String, default: '', maxlength: 140 },
+  lastMessagePreview: { type: String, default: '', maxlength: 100 },
+  lastActivity: { type: Number, default: Date.now, index: true }
+}, { timestamps: true });
+
+const Group = mongoose.model('Group', groupSchema);
+const GroupMessage = mongoose.model('GroupMessage', groupMessageSchema);
+
+const GROUP_FUN_TOPICS = [
+  { fa: 'بهترین غذایی که این هفته خورده‌اید چه بوده؟ 🍛', en: 'What is the best meal you had this week? 🍛' },
+  { fa: 'اگر همین الان می‌توانستید به یک شهر سفر کنید، کجا می‌رفتید؟ ✈️', en: 'If you could travel anywhere right now, where would you go? ✈️' },
+  { fa: 'اولین کاری که صبح بعد از بیدار شدن انجام می‌دهید چیست؟ ☀️', en: 'What is the first thing you do after waking up? ☀️' },
+  { fa: 'آهنگ یا فیلمی که اخیراً رویش قفل کرده‌اید؟ 🎶', en: 'A song or movie you have been obsessed with lately? 🎶' },
+  { fa: 'چای سبز یا قهوه؟ چرا؟ ☕', en: 'Green tea or coffee, and why? ☕' },
+  { fa: 'یک مهارت عجیب یا جالب که بلدید چیست؟ ✨', en: 'What is a cool or unusual skill you have? ✨' },
+  { fa: 'خنده‌دارترین خاطره‌ای که هیچ‌وقت یادتان نمی‌رود؟ 😂', en: 'Funniest memory you will never forget? 😂' }
+];
+
+async function buildGroupPayload(groupDoc) {
+  if (!groupDoc) return null;
+  const memberDocs = await User.find({
+    uid: { $in: groupDoc.memberUids || [] },
+    isBanned: { $ne: true }
+  })
+    .select('uid username profileCompleted isVerified allowCalls banner bannerPreset profileTheme avatarFrame customStatus name age province job mood bio tags avatar likes receivedGifts posts reportCount sentGiftsCount bonusXp wallet.streak wallet.maxStreak')
+    .lean();
+
+  const members = memberDocs.map((d) => ({
+    ...toPublicProfile(d),
+    online: isUserOnline(d.uid)
+  }));
+
+  return {
+    gid: groupDoc.gid,
+    name: groupDoc.name,
+    description: groupDoc.description || '',
+    avatar: groupDoc.avatar || '',
+    themeColor: groupDoc.themeColor || 'classic',
+    creatorUid: groupDoc.creatorUid,
+    adminUids: Array.isArray(groupDoc.adminUids) ? groupDoc.adminUids : [],
+    memberUids: Array.isArray(groupDoc.memberUids) ? groupDoc.memberUids : [],
+    members,
+    pinnedText: groupDoc.pinnedText || '',
+    lastMessagePreview: groupDoc.lastMessagePreview || '',
+    lastActivity: groupDoc.lastActivity || Date.now()
+  };
+}
+
 // ==================== MULTI-DEVICE LIVE SESSION STATE ====================
 const sessions = new Map(); // uid -> session object
 const socketToUid = new Map(); // socket.id -> uid
@@ -1378,6 +1455,12 @@ async function hydrateUserSession(socket, uid) {
         });
       }
     }
+    const userGroups = await Group.find({ memberUids: uid })
+      .sort({ lastActivity: -1 })
+      .limit(20)
+      .lean();
+    const enrichedGroups = await Promise.all(userGroups.map((g) => buildGroupPayload(g)));
+    socket.emit('groups_synced', { groups: enrichedGroups.filter(Boolean) });
   } catch (err) {
     console.error('hydrateUserSession DB error:', err.message);
   }
@@ -2703,6 +2786,573 @@ io.on('connection', (socket) => {
 
     disconnectPair(uid, 'reported', socket.id);
     emitToUid(uid, 'report_submitted', { blockedUid: reportedUid });
+  });
+
+  // ==================== GROUP CHATS ====================
+  socket.on('group_search_user', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !isDbReady()) return;
+    const rawQ = sanitizeText(String(data.query || ''), 32).replace(/^@+/, '');
+    if (rawQ.length < 2) {
+      socket.emit('group_search_results', { results: [] });
+      return;
+    }
+
+    try {
+      const escaped = rawQ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      const excluded = Array.from(user.blockedUids);
+      excluded.push(uid);
+
+      const docs = await User.find({
+        uid: { $nin: excluded },
+        blockedUids: { $ne: uid },
+        isBanned: { $ne: true },
+        profileCompleted: true,
+        $or: [{ usernameLower: regex }, { name: regex }]
+      })
+        .select('uid username name avatar avatarFrame isVerified')
+        .limit(8)
+        .lean();
+
+      const results = docs.map((d) => ({
+        uid: d.uid,
+        username: d.username || '',
+        name: d.name || d.username || 'User',
+        avatar: d.avatar || '',
+        avatarFrame: d.avatarFrame || 'none',
+        isVerified: Boolean(d.isVerified),
+        online: isUserOnline(d.uid)
+      }));
+
+      socket.emit('group_search_results', { results });
+    } catch (err) {
+      console.error('group_search_user error:', err.message);
+    }
+  });
+
+  socket.on('group_create', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !user.profile || !user.profile.profileCompleted || !isDbReady()) return;
+
+    const name = sanitizeText(String(data.name || ''), 40);
+    if (name.length < 2) {
+      socket.emit('group_error', { code: 'INVALID_GROUP_NAME' });
+      return;
+    }
+
+    try {
+      const existingCount = await Group.countDocuments({ memberUids: uid });
+      if (existingCount >= 12) {
+        socket.emit('group_error', { code: 'GROUP_LIMIT_REACHED' });
+        return;
+      }
+
+      const requestedUids = Array.isArray(data.memberUids)
+        ? data.memberUids.map((u) => sanitizeUid(u, '')).filter((u) => u && u !== uid && !user.blockedUids.has(u)).slice(0, 24)
+        : [];
+
+      const validMembers = requestedUids.length
+        ? await User.find({
+            uid: { $in: requestedUids },
+            blockedUids: { $ne: uid },
+            isBanned: { $ne: true },
+            profileCompleted: true
+          }).select('uid').lean()
+        : [];
+
+      const memberUids = [uid];
+      validMembers.forEach((m) => {
+        if (memberUids.indexOf(m.uid) === -1) memberUids.push(m.uid);
+      });
+
+      const themeColor = VALID_BANNER_PRESETS.has(data.themeColor) ? data.themeColor : 'classic';
+      let avatar = '';
+      if (typeof data.avatar === 'string' && data.avatar.startsWith('data:image/') && data.avatar.length < 350000) {
+        avatar = data.avatar;
+      }
+
+      const gid = 'g_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
+      const now = Date.now();
+      const created = await Group.create({
+        gid,
+        name,
+        description: sanitizeText(String(data.description || ''), 160),
+        avatar,
+        themeColor,
+        creatorUid: uid,
+        adminUids: [uid],
+        memberUids,
+        lastMessagePreview: '',
+        lastActivity: now
+      });
+
+      const payload = await buildGroupPayload(created.toObject());
+      emitToUid(uid, 'group_added', { group: payload, openNow: true });
+
+      memberUids.forEach((mUid) => {
+        if (mUid === uid) return;
+        emitToUid(mUid, 'group_added', { group: payload, openNow: false });
+        pushNotification(mUid, {
+          type: 'group_added',
+          fromName: user.profile.name,
+          meta: name
+        });
+      });
+    } catch (err) {
+      console.error('group_create error:', err.message);
+    }
+  });
+
+  socket.on('group_open', async (data = {}) => {
+    if (!isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    if (!gid) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).lean();
+      if (!grp) return;
+
+      const [payload, msgDocs] = await Promise.all([
+        buildGroupPayload(grp),
+        GroupMessage.find({ gid }).sort({ timestamp: -1 }).limit(60).lean()
+      ]);
+
+      socket.emit('group_opened', {
+        group: payload,
+        messages: msgDocs.reverse()
+      });
+    } catch (err) {
+      console.error('group_open error:', err.message);
+    }
+  });
+
+  socket.on('group_send_message', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !user.profile || !isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    if (!gid) return;
+
+    const now = Date.now();
+    user.msgTimestamps = user.msgTimestamps.filter((ts) => now - ts < 10000);
+    if (user.msgTimestamps.length >= 12) {
+      socket.emit('rate_limited');
+      return;
+    }
+    user.msgTimestamps.push(now);
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).lean();
+      if (!grp) return;
+
+      const allowedTypes = ['text', 'image', 'audio', 'poll'];
+      const type = allowedTypes.includes(data.type) ? data.type : 'text';
+      let content = '';
+      let poll = null;
+
+      if (type === 'text') {
+        content = sanitizeText(data.content, 1500);
+        if (!content) return;
+      } else if (type === 'image') {
+        if (typeof data.content !== 'string' || !data.content.startsWith('data:image/') || data.content.length > 2500000) return;
+        content = data.content;
+      } else if (type === 'audio') {
+        if (typeof data.content !== 'string' || !data.content.startsWith('data:audio/') || data.content.length > 2000000) return;
+        content = data.content;
+      } else if (type === 'poll') {
+        if (!data.poll || typeof data.poll !== 'object') return;
+        const q = sanitizeText(String(data.poll.question || ''), 120);
+        const opts = Array.isArray(data.poll.options)
+          ? data.poll.options.map((o) => sanitizeText(String(o || ''), 60)).filter(Boolean).slice(0, 4)
+          : [];
+        if (!q || opts.length < 2) return;
+        poll = {
+          question: q,
+          options: opts.map((label) => ({ text: label, votes: [] }))
+        };
+        content = q;
+      }
+
+      let replyTo = null;
+      if (data.replyTo && typeof data.replyTo === 'object') {
+        replyTo = {
+          id: sanitizeText(String(data.replyTo.id || ''), 60),
+          senderName: sanitizeText(String(data.replyTo.senderName || ''), 40),
+          preview: sanitizeText(String(data.replyTo.preview || ''), 80),
+          type: sanitizeText(String(data.replyTo.type || 'text'), 20)
+        };
+      }
+
+      const msgObj = {
+        id: sanitizeText(String(data.id || 'gm_' + now + '_' + Math.random().toString(36).slice(2, 6)), 60),
+        gid,
+        senderUid: uid,
+        senderName: user.profile.name,
+        senderAvatar: user.profile.avatar || '',
+        senderVerified: Boolean(user.profile.isVerified),
+        senderFrame: user.profile.avatarFrame || 'none',
+        type,
+        content,
+        duration: type === 'audio' ? clampInt(data.duration, 0, 120, 0) : 0,
+        replyTo,
+        poll,
+        reactions: {},
+        edited: false,
+        deleted: false,
+        timestamp: now
+      };
+
+      await GroupMessage.create(msgObj);
+      const preview = type === 'text' ? content.slice(0, 80) : `[${type}]`;
+      await Group.updateOne(
+        { gid },
+        { $set: { lastActivity: now, lastMessagePreview: `${user.profile.name}: ${preview}`.slice(0, 100) } }
+      );
+
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_message', { gid, message: msgObj });
+      });
+    } catch (err) {
+      console.error('group_send_message error:', err.message);
+    }
+  });
+
+  socket.on('group_poll_vote', async (data = {}) => {
+    if (!isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    const messageId = sanitizeText(String(data.messageId || ''), 60);
+    const optIdx = parseInt(data.optionIndex, 10);
+    if (!gid || !messageId || isNaN(optIdx)) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).select('memberUids').lean();
+      if (!grp) return;
+
+      const msg = await GroupMessage.findOne({ gid, id: messageId, type: 'poll' });
+      if (!msg || !msg.poll || !Array.isArray(msg.poll.options) || !msg.poll.options[optIdx]) return;
+
+      const alreadyVotedThis = Array.isArray(msg.poll.options[optIdx].votes) && msg.poll.options[optIdx].votes.indexOf(uid) !== -1;
+      msg.poll.options.forEach((opt) => {
+        opt.votes = Array.isArray(opt.votes) ? opt.votes.filter((v) => v !== uid) : [];
+      });
+      if (!alreadyVotedThis) {
+        msg.poll.options[optIdx].votes.push(uid);
+      }
+
+      msg.markModified('poll');
+      await msg.save();
+
+      const plain = msg.toObject();
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_message_updated', { gid, message: plain });
+      });
+    } catch (err) {
+      console.error('group_poll_vote error:', err.message);
+    }
+  });
+
+  socket.on('group_message_react', async (data = {}) => {
+    if (!isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    const messageId = sanitizeText(String(data.messageId || ''), 60);
+    const emoji = sanitizeText(String(data.emoji || ''), 12);
+    if (!gid || !messageId || !emoji) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).select('memberUids').lean();
+      if (!grp) return;
+
+      const msg = await GroupMessage.findOne({ gid, id: messageId });
+      if (!msg || msg.deleted) return;
+
+      const reacts = (msg.reactions && typeof msg.reactions === 'object') ? { ...msg.reactions } : {};
+      const arr = Array.isArray(reacts[emoji]) ? reacts[emoji].slice() : [];
+      const idx = arr.indexOf(uid);
+      if (idx === -1) arr.push(uid);
+      else arr.splice(idx, 1);
+
+      if (arr.length > 0) reacts[emoji] = arr;
+      else delete reacts[emoji];
+
+      msg.reactions = reacts;
+      msg.markModified('reactions');
+      await msg.save();
+
+      const plain = msg.toObject();
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_message_updated', { gid, message: plain });
+      });
+    } catch (err) {
+      console.error('group_message_react error:', err.message);
+    }
+  });
+
+  socket.on('group_edit_message', async (data = {}) => {
+    if (!isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    const messageId = sanitizeText(String(data.messageId || ''), 60);
+    const newContent = sanitizeText(data.newContent, 1500);
+    if (!gid || !messageId || !newContent) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).select('memberUids').lean();
+      if (!grp) return;
+
+      const updated = await GroupMessage.findOneAndUpdate(
+        { gid, id: messageId, senderUid: uid, type: 'text', deleted: { $ne: true } },
+        { $set: { content: newContent, edited: true } },
+        { returnDocument: 'after' }
+      ).lean();
+
+      if (!updated) return;
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_message_updated', { gid, message: updated });
+      });
+    } catch (err) {
+      console.error('group_edit_message error:', err.message);
+    }
+  });
+
+  socket.on('group_delete_message', async (data = {}) => {
+    if (!isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    const messageId = sanitizeText(String(data.messageId || ''), 60);
+    if (!gid || !messageId) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).select('memberUids adminUids').lean();
+      if (!grp) return;
+
+      const isAdmin = Array.isArray(grp.adminUids) && grp.adminUids.indexOf(uid) !== -1;
+      const filter = isAdmin ? { gid, id: messageId } : { gid, id: messageId, senderUid: uid };
+
+      const updated = await GroupMessage.findOneAndUpdate(
+        filter,
+        { $set: { deleted: true, content: '', reactions: {}, poll: null } },
+        { returnDocument: 'after' }
+      ).lean();
+
+      if (!updated) return;
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_message_updated', { gid, message: updated });
+      });
+    } catch (err) {
+      console.error('group_delete_message error:', err.message);
+    }
+  });
+
+  socket.on('group_typing', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !user.profile || !isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    if (!gid) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).select('memberUids').lean();
+      if (!grp) return;
+      grp.memberUids.forEach((mUid) => {
+        if (mUid === uid) return;
+        emitToUid(mUid, 'group_partner_typing', {
+          gid,
+          uid,
+          name: user.profile.name,
+          isTyping: Boolean(data.isTyping)
+        });
+      });
+    } catch {}
+  });
+
+  socket.on('group_add_members', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !user.profile || !isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    const targetUids = Array.isArray(data.targetUids)
+      ? data.targetUids.map((u) => sanitizeUid(u, '')).filter((u) => u && !user.blockedUids.has(u)).slice(0, 10)
+      : [];
+    if (!gid || !targetUids.length) return;
+
+    try {
+      const grp = await Group.findOne({ gid, adminUids: uid });
+      if (!grp) return;
+      const spotsLeft = Math.max(0, 25 - grp.memberUids.length);
+      if (spotsLeft <= 0) {
+        socket.emit('group_error', { code: 'GROUP_FULL' });
+        return;
+      }
+
+      const validUsers = await User.find({
+        uid: { $in: targetUids, $nin: grp.memberUids },
+        blockedUids: { $ne: uid },
+        isBanned: { $ne: true },
+        profileCompleted: true
+      }).select('uid name').limit(spotsLeft).lean();
+
+      if (!validUsers.length) return;
+
+      const addedNames = [];
+      validUsers.forEach((u) => {
+        grp.memberUids.push(u.uid);
+        addedNames.push(u.name);
+      });
+      const now = Date.now();
+      grp.lastActivity = now;
+      await grp.save();
+
+      const sysMsg = {
+        id: 'gm_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        gid,
+        senderUid: 'system',
+        senderName: '',
+        type: 'system',
+        content: `${user.profile.name} + ${addedNames.join(', ')}`,
+        timestamp: now
+      };
+      await GroupMessage.create(sysMsg);
+
+      const payload = await buildGroupPayload(grp.toObject());
+      grp.memberUids.forEach((mUid) => {
+        if (validUsers.some((vu) => vu.uid === mUid)) {
+          emitToUid(mUid, 'group_added', { group: payload, openNow: false });
+          pushNotification(mUid, { type: 'group_added', fromName: user.profile.name, meta: grp.name });
+        } else {
+          emitToUid(mUid, 'group_updated', { group: payload });
+          emitToUid(mUid, 'group_message', { gid, message: sysMsg });
+        }
+      });
+    } catch (err) {
+      console.error('group_add_members error:', err.message);
+    }
+  });
+
+  socket.on('group_remove_member', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !user.profile || !isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    const targetUid = sanitizeUid(String(data.targetUid || uid), '');
+    if (!gid || !targetUid) return;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid });
+      if (!grp) return;
+
+      const isAdmin = grp.adminUids.includes(uid);
+      if (targetUid !== uid && !isAdmin) return;
+      if (targetUid === grp.creatorUid && targetUid !== uid) return;
+
+      const targetDoc = await User.findOne({ uid: targetUid }).select('name').lean();
+      grp.memberUids = grp.memberUids.filter((m) => m !== targetUid);
+      grp.adminUids = grp.adminUids.filter((a) => a !== targetUid);
+
+      if (grp.memberUids.length === 0) {
+        await Promise.all([Group.deleteOne({ gid }), GroupMessage.deleteMany({ gid })]);
+        emitToUid(targetUid, 'group_removed', { gid });
+        return;
+      }
+
+      if (grp.adminUids.length === 0) {
+        grp.adminUids.push(grp.memberUids[0]);
+      }
+
+      const now = Date.now();
+      grp.lastActivity = now;
+      await grp.save();
+
+      const sysMsg = {
+        id: 'gm_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        gid,
+        senderUid: 'system',
+        type: 'system',
+        content: (targetDoc ? targetDoc.name : 'Member') + (targetUid === uid ? ' 🚪' : ' ⛔'),
+        timestamp: now
+      };
+      await GroupMessage.create(sysMsg);
+
+      emitToUid(targetUid, 'group_removed', { gid });
+      const payload = await buildGroupPayload(grp.toObject());
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_updated', { group: payload });
+        emitToUid(mUid, 'group_message', { gid, message: sysMsg });
+      });
+    } catch (err) {
+      console.error('group_remove_member error:', err.message);
+    }
+  });
+
+  socket.on('group_update_info', async (data = {}) => {
+    if (!isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    if (!gid) return;
+
+    try {
+      const grp = await Group.findOne({ gid, adminUids: uid });
+      if (!grp) return;
+
+      if (typeof data.name === 'string' && sanitizeText(data.name, 40).length >= 2) {
+        grp.name = sanitizeText(data.name, 40);
+      }
+      if (typeof data.description === 'string') {
+        grp.description = sanitizeText(data.description, 160);
+      }
+      if (typeof data.pinnedText === 'string') {
+        grp.pinnedText = sanitizeText(data.pinnedText, 140);
+      }
+      if (typeof data.themeColor === 'string' && VALID_BANNER_PRESETS.has(data.themeColor)) {
+        grp.themeColor = data.themeColor;
+      }
+      if (typeof data.avatar === 'string') {
+        if (data.avatar === '') grp.avatar = '';
+        else if (data.avatar.startsWith('data:image/') && data.avatar.length < 350000) grp.avatar = data.avatar;
+      }
+
+      await grp.save();
+      const payload = await buildGroupPayload(grp.toObject());
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_updated', { group: payload });
+      });
+    } catch (err) {
+      console.error('group_update_info error:', err.message);
+    }
+  });
+
+  socket.on('group_roll_fun', async (data = {}) => {
+    const user = sessions.get(uid);
+    if (!user || !user.profile || !isDbReady()) return;
+    const gid = sanitizeUid(String(data.gid || ''), '');
+    if (!gid) return;
+
+    const now = Date.now();
+    if (now - (user.lastGameAt || 0) < 1500) return;
+    user.lastGameAt = now;
+
+    try {
+      const grp = await Group.findOne({ gid, memberUids: uid }).select('memberUids').lean();
+      if (!grp) return;
+
+      let text = '';
+      if (data.kind === 'dice') {
+        const roll = Math.floor(Math.random() * 6) + 1;
+        text = `🎲 ${user.profile.name}: ${roll}`;
+      } else {
+        const q = GROUP_FUN_TOPICS[Math.floor(Math.random() * GROUP_FUN_TOPICS.length)];
+        const lang = data.lang === 'en' ? 'en' : 'fa';
+        text = `💡 ${q[lang]}`;
+      }
+
+      const sysMsg = {
+        id: 'gm_' + now + '_' + Math.random().toString(36).slice(2, 6),
+        gid,
+        senderUid: 'system',
+        type: 'system',
+        content: text,
+        timestamp: now
+      };
+      await GroupMessage.create(sysMsg);
+      grp.memberUids.forEach((mUid) => {
+        emitToUid(mUid, 'group_message', { gid, message: sysMsg });
+      });
+    } catch (err) {
+      console.error('group_roll_fun error:', err.message);
+    }
   });
 
   socket.on('disconnect', () => {
