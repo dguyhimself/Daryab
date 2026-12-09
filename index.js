@@ -174,6 +174,21 @@ const reportSchema = new mongoose.Schema({
 const User = mongoose.model('User', userSchema);
 const Report = mongoose.model('Report', reportSchema);
 
+const conversationSchema = new mongoose.Schema({
+  pairKey: { type: String, required: true, unique: true, index: true },
+  uids: { type: [String], required: true, index: true },
+  messages: [{
+    id: String,
+    senderUid: String,
+    type: { type: String, default: 'text' },
+    content: String,
+    timestamp: Number
+  }],
+  lastUpdated: { type: Date, default: Date.now }
+}, { timestamps: true });
+
+const Conversation = mongoose.model('Conversation', conversationSchema);
+
 const groupMessageSchema = new mongoose.Schema({
   id: { type: String, required: true, index: true },
   gid: { type: String, required: true, index: true },
@@ -1261,6 +1276,56 @@ function disconnectPair(uid, reason = 'left', exceptSocketId = null) {
   }
 }
 
+const activeChatBuffers = new Map(); // pairKey -> Array of { id, senderUid, type, content, timestamp }
+
+function getPairKey(uidA, uidB) {
+  return [uidA, uidB].sort().join(':');
+}
+
+async function checkIsMutual(uidA, uidB) {
+  if (!uidA || !uidB || !isDbReady()) return false;
+  try {
+    const [userA, userB] = await Promise.all([
+      User.findOne({ uid: uidA }).select('savedUids blockedUids isBanned').lean(),
+      User.findOne({ uid: uidB }).select('savedUids blockedUids isBanned').lean()
+    ]);
+    if (!userA || !userB || userA.isBanned || userB.isBanned) return false;
+    if (userA.blockedUids.includes(uidB) || userB.blockedUids.includes(uidA)) return false;
+    return userA.savedUids.includes(uidB) && userB.savedUids.includes(uidA);
+  } catch (err) {
+    console.error('checkIsMutual error:', err.message);
+    return false;
+  }
+}
+
+async function persistMutualMessage(pairKey, uids, msg) {
+  if (!isDbReady() || !pairKey || !msg) return;
+  try {
+    await Conversation.updateOne(
+      { pairKey },
+      {
+        $setOnInsert: { uids },
+        $push: {
+          messages: {
+            $each: [{
+              id: msg.id,
+              senderUid: msg.senderUid,
+              type: msg.type,
+              content: msg.content,
+              timestamp: msg.timestamp
+            }],
+            $slice: -60 // Keeps the latest 60 messages to stay lightweight
+          }
+        },
+        $set: { lastUpdated: new Date() }
+      },
+      { upsert: true }
+    );
+  } catch (err) {
+    console.error('persistMutualMessage error:', err.message);
+  }
+}
+
 function isBlockedBetween(userA, userB) {
   if (!userA || !userB) return true;
   if (userA.blockedUids.has(userB.uid) || userB.blockedUids.has(userA.uid)) return true;
@@ -1298,7 +1363,7 @@ function canMatch(userA, userB) {
   return matchesFilters(userA.filters, userB.profile) && matchesFilters(userB.filters, userA.profile);
 }
 
-function startPairChat(userA, userB, isDirect = false) {
+async function startPairChat(userA, userB, isDirect = false) {
   removeFromQueue(userA.uid);
   removeFromQueue(userB.uid);
 
@@ -1309,6 +1374,7 @@ function startPairChat(userA, userB, isDirect = false) {
   userA.recentMessages = [];
   userA.chatMessages = [];
   userA.activeGame = null;
+  userA.activeCall = null;
   userA.unopenedViewOnceIds.clear();
 
   userB.partnerUid = userA.uid;
@@ -1318,17 +1384,37 @@ function startPairChat(userA, userB, isDirect = false) {
   userB.recentMessages = [];
   userB.chatMessages = [];
   userB.activeGame = null;
+  userB.activeCall = null;
   userB.unopenedViewOnceIds.clear();
+
+  const pairKey = getPairKey(userA.uid, userB.uid);
+  activeChatBuffers.set(pairKey, []);
+
+  const isMutual = await checkIsMutual(userA.uid, userB.uid);
 
   emitToUid(userA.uid, 'match_found', {
     partner: userB.profile,
-    isDirect
+    isDirect,
+    isMutual
   });
 
   emitToUid(userB.uid, 'match_found', {
     partner: userA.profile,
-    isDirect
+    isDirect,
+    isMutual
   });
+
+  if (isMutual && isDbReady()) {
+    try {
+      const conv = await Conversation.findOne({ pairKey }).lean();
+      if (conv && Array.isArray(conv.messages) && conv.messages.length > 0) {
+        emitToUid(userA.uid, 'chat_history', { messages: conv.messages, isMutual: true });
+        emitToUid(userB.uid, 'chat_history', { messages: conv.messages, isMutual: true });
+      }
+    } catch (err) {
+      console.error('Load chat history error:', err.message);
+    }
+  }
 }
 
 function attemptMatch(uid) {
@@ -2002,9 +2088,35 @@ io.on('connection', (socket) => {
     partner.recentMessages.push(snippetEntry);
     if (partner.recentMessages.length > 8) partner.recentMessages.shift();
 
-    emitToUid(partner.uid, 'receive_message', partnerPacket);
+emitToUid(partner.uid, 'receive_message', partnerPacket);
     socket.emit('message_ack', { id: msgId, timestamp: ts });
     emitToUid(uid, 'sync_self_message', selfPacket, socket.id);
+
+    // Buffer and persist mutual chat history (View-Once photos are NEVER saved)
+    if (!isViewOnce) {
+      const pairKey = getPairKey(uid, partner.uid);
+      const msgRecord = {
+        id: msgId,
+        senderUid: uid,
+        type,
+        content,
+        timestamp: ts
+      };
+
+      let buf = activeChatBuffers.get(pairKey);
+      if (!buf) {
+        buf = [];
+        activeChatBuffers.set(pairKey, buf);
+      }
+      buf.push(msgRecord);
+      if (buf.length > 60) buf.shift();
+
+      checkIsMutual(uid, partner.uid).then((isMutual) => {
+        if (isMutual) {
+          persistMutualMessage(pairKey, [uid, partner.uid], msgRecord);
+        }
+      });
+    }
   });
 
   socket.on('message_seen', (data) => {
@@ -2052,6 +2164,11 @@ io.on('connection', (socket) => {
 
     emitToUid(user.partnerUid, 'message_deleted', { messageId });
     emitToUid(uid, 'message_deleted', { messageId }, socket.id);
+
+    if (isDbReady() && user.partnerUid) {
+      const delPairKey = getPairKey(uid, user.partnerUid);
+      Conversation.updateOne({ pairKey: delPairKey }, { $pull: { messages: { id: messageId } } }).catch(() => {});
+    }
   });
 
   socket.on('edit_message', (data) => {
@@ -2069,8 +2186,15 @@ io.on('connection', (socket) => {
 
     emitToUid(user.partnerUid, 'message_edited', { messageId, newContent });
     emitToUid(uid, 'message_edited', { messageId, newContent }, socket.id);
-  });
 
+    if (isDbReady() && user.partnerUid) {
+      const editPairKey = getPairKey(uid, user.partnerUid);
+      Conversation.updateOne(
+        { pairKey: editPairKey, 'messages.id': messageId },
+        { $set: { 'messages.$.content': newContent } }
+      ).catch(() => {});
+    }
+  });
   socket.on('typing', (data) => {
     const user = sessions.get(uid);
     if (!user || !user.partnerUid) return;
@@ -2391,7 +2515,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('save_partner', async () => {
+socket.on('save_partner', async () => {
     const user = sessions.get(uid);
     if (!user || !user.partnerUid) return;
 
@@ -2413,8 +2537,33 @@ io.on('connection', (socket) => {
       fromName: user.profile ? user.profile.name : ''
     });
     pushNotification(partner.uid, { type: 'saved', fromName: user.profile ? user.profile.name : '' });
-  });
 
+    // Check if both users have now saved each other
+    const isMutualNow = await checkIsMutual(uid, partner.uid);
+    if (isMutualNow) {
+      const pairKey = getPairKey(uid, partner.uid);
+      const buf = activeChatBuffers.get(pairKey) || [];
+
+      if (isDbReady() && buf.length > 0) {
+        try {
+          await Conversation.updateOne(
+            { pairKey },
+            {
+              $setOnInsert: { uids: [uid, partner.uid] },
+              $push: { messages: { $each: buf, $slice: -60 } },
+              $set: { lastUpdated: new Date() }
+            },
+            { upsert: true }
+          );
+        } catch (err) {
+          console.error('Flush mutual chat buffer error:', err.message);
+        }
+      }
+
+      emitToUid(uid, 'mutual_contact_unlocked', { partnerUid: partner.uid });
+      emitToUid(partner.uid, 'mutual_contact_unlocked', { partnerUid: uid });
+    }
+  });
   socket.on('remove_saved_contact', async (data = {}) => {
     const user = sessions.get(uid);
     if (!user) return;
@@ -2565,6 +2714,11 @@ io.on('connection', (socket) => {
 
       if (isUserOnline(targetUid)) {
         emitToUid(targetUid, 'removed_by_block', { blockerUid: uid });
+      }
+
+      if (isDbReady()) {
+        const blkPairKey = getPairKey(uid, targetUid);
+        Conversation.deleteOne({ pairKey: blkPairKey }).catch(() => {});
       }
     }
 
@@ -3399,5 +3553,5 @@ socket.on('group_open', async (data = {}) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Hamsohbat server running on http://localhost:${PORT}`);
+  console.log(`Daryab server running on http://localhost:${PORT}`);
 });
