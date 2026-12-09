@@ -2904,7 +2904,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('group_open', async (data = {}) => {
+socket.on('group_open', async (data = {}) => {
     if (!isDbReady()) return;
     const gid = sanitizeUid(String(data.gid || ''), '');
     if (!gid) return;
@@ -2913,12 +2913,21 @@ io.on('connection', (socket) => {
       const grp = await Group.findOne({ gid, memberUids: uid }).lean();
       if (!grp) return;
 
-      const [payload, msgDocs] = await Promise.all([
-        buildGroupPayload(grp),
-        GroupMessage.find({ gid }).sort({ timestamp: -1 }).limit(60).lean()
-      ]);
+      const msgDocs = await GroupMessage.find({ gid }).sort({ timestamp: -1 }).limit(50).lean();
 
+      if (data.hasGroup) {
+        const onlineUids = (grp.memberUids || []).filter((mUid) => isUserOnline(mUid));
+        socket.emit('group_opened', {
+          gid,
+          onlineUids,
+          messages: msgDocs.reverse()
+        });
+        return;
+      }
+
+      const payload = await buildGroupPayload(grp);
       socket.emit('group_opened', {
+        gid,
         group: payload,
         messages: msgDocs.reverse()
       });
