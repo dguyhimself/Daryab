@@ -4995,6 +4995,10 @@
           viewOnceOpenedLbl: 'باز شد',
           viewOnceViewerTitle: 'تصویر یک‌بار مشاهده',
           viewOnceViewerSub: 'پس از بستن، این تصویر برای همیشه ناپدید می‌شود',
+          mutualBadge: 'مخاطب متقابل',
+          mutualUnlockedToast: '🎉 شما و هم‌صحبت هر دو یکدیگر را ذخیره کردید! تاریخچه چت‌های شما از این پس ذخیره می‌شود.',
+          mutualChatEvent: 'شما مخاطب متقابل یکدیگر هستید و پیام‌های این گفتگو ذخیره می‌شوند.',
+          historyDividerLbl: 'پیام‌های گفتگوی قبلی',
           imageLabel: 'تصویر',
           voiceLabel: 'پیام صوتی',
           replyBtn: 'پاسخ',
@@ -5354,6 +5358,10 @@
           viewOnceOpenedLbl: 'Opened',
           viewOnceViewerTitle: 'View Once Photo',
           viewOnceViewerSub: 'This photo disappears forever once closed',
+          mutualBadge: 'Mutual Contact',
+          mutualUnlockedToast: '🎉 You both saved each other! Your chat history is now saved.',
+          mutualChatEvent: 'You are mutual contacts. Your messages in this chat are preserved.',
+          historyDividerLbl: 'Previous Chat History',
           imageLabel: 'Photo',
           voiceLabel: 'Voice note',
           replyBtn: 'Reply',
@@ -5421,6 +5429,7 @@
       var newPostImageDraft = '';
       var verifyDrafts = { front: '', back: '', selfie: '' };
       var currentPartner = null;
+      var isCurrentMutual = false;
       var partnerLiked = false;
       var likedPostIdsLocal = new Set();
       var chatActive = false;
@@ -7448,6 +7457,8 @@ function hasActiveAdvFilters() {
         chatActive = true;
         replyState = null;
 
+        isCurrentMutual = Boolean(data.isMutual);
+
         openChatScreen(currentPartner, Boolean(data.isDirect));
 
         if (Array.isArray(data.messages)) {
@@ -7527,6 +7538,39 @@ function hasActiveAdvFilters() {
         fireBrowserNotification(t('appName'), t('connectedWith') + ' ' + currentPartner.name);
       });
 
+
+      socket.on('mutual_contact_unlocked', function () {
+        isCurrentMutual = true;
+        if (currentPartner) {
+          var subText = getProvinceName(currentPartner.province) + ' • ' + getMoodName(currentPartner.mood || 'chatting');
+          $('chatPartnerSub').textContent = '🔗 ' + t('mutualBadge') + ' • ' + subText;
+          appendSystemMessage('🎉 ' + t('mutualChatEvent'));
+        }
+        playSound('gift');
+        showToast(t('mutualUnlockedToast'));
+      });
+
+      socket.on('chat_history', function (data) {
+        if (!chatActive || !data || !Array.isArray(data.messages) || data.messages.length === 0) return;
+        var myUid = profile ? profile.uid : '';
+
+        var div = document.createElement('div');
+        div.className = 'history-divider chat-card-dir';
+        div.textContent = t('historyDividerLbl');
+        $('chatMessages').appendChild(div);
+
+        data.messages.forEach(function (m) {
+          var sender = m.senderUid === myUid ? 'me' : 'partner';
+          appendMessage({
+            id: m.id,
+            type: m.type,
+            content: m.content,
+            timestamp: m.timestamp
+          }, sender);
+        });
+
+        scrollChatToBottom();
+      });
       socket.on('partner_disconnected', function (data) {
         if (!chatActive) return;
         chatActive = false;
@@ -8220,6 +8264,10 @@ function hasActiveAdvFilters() {
 
         $('chatMessages').appendChild(intro);
         appendSystemMessage((isDirect ? t('directConnectedWith') : t('connectedWith')) + ' ' + partner.name);
+
+        if (isCurrentMutual) {
+          appendSystemMessage('🔒 ' + t('mutualChatEvent'));
+        }
 
         var iceWrap = document.createElement('div');
         iceWrap.id = 'icebreakersBox';
