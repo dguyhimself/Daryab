@@ -315,6 +315,8 @@ function emitToUid(uid, event, payload, exceptSocketId = null) {
 app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'favicon.svg')));
+
 const rateBuckets = new Map();
 
 function peekRateLimit(key, maxHits, windowMs) {
